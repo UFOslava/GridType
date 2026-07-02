@@ -83,3 +83,14 @@ fun deleteLayout(context: Context, name: String) {
         sharedPrefs.edit().putString("active_layout", nextActive).apply()
     }
 }
+
+fun getBaseLanguagesList(context: Context): List<String> {
+    val assetsList = context.assets.list("layouts")?.filter { it.endsWith(".lang") } ?: emptyList()
+    val layoutsDir = File(context.filesDir, "layouts")
+    val localList = if (layoutsDir.exists()) {
+        layoutsDir.listFiles()?.filter { it.name.endsWith(".lang") }?.map { it.name } ?: emptyList()
+    } else {
+        emptyList()
+    }
+    return (assetsList + localList).distinct()
+}

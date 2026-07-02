@@ -65,6 +65,7 @@ import com.gridtype.keyboard.FileNode
 import com.gridtype.keyboard.FolderNode
 import com.gridtype.keyboard.GoogleDriveClient
 import com.gridtype.keyboard.getLayoutsList
+import com.gridtype.keyboard.getBaseLanguagesList
 import com.gridtype.keyboard.deleteLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,6 +89,7 @@ data class LayoutSyncItem(
 
 @Composable
 fun CloudSyncScreen(
+    isBaseLanguages: Boolean = false,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -103,7 +105,18 @@ fun CloudSyncScreen(
     var filesList by remember { mutableStateOf<List<DriveNode>>(emptyList()) }
     var syncItems by remember { mutableStateOf<List<LayoutSyncItem>>(emptyList()) }
     
-    val localLayouts = remember(syncTrigger) { getLayoutsList(context) }
+    val subfolderName = if (isBaseLanguages) "BaseLanguages" else "Layouts"
+    
+    val localLayouts = remember(syncTrigger) {
+        if (isBaseLanguages) {
+            getBaseLanguagesList(context)
+        } else {
+            getLayoutsList(context)
+        }
+    }
+    
+    // Store remote files inside subfolder to query by ID or name
+    var remoteSubfolderFiles by remember { mutableStateOf<List<DriveNode>>(emptyList()) }
     
     // Asynchronous loader to populate Explorer and Layout comparison board
     LaunchedEffect(
@@ -116,41 +129,60 @@ fun CloudSyncScreen(
         if (GoogleDriveClient.isConnected) {
             isLoading = true
             
-            // List files in current directory
+            // List files in current directory for explorer
             filesList = GoogleDriveClient.listCurrentFiles()
+            
+            // List files in subfolder for sync board
+            remoteSubfolderFiles = GoogleDriveClient.listSubfolderFiles(subfolderName)
             
             // Compute layout sync status list
             val items = mutableListOf<LayoutSyncItem>()
             val processedNames = mutableSetOf<String>()
             
             for (localName in localLayouts) {
-                val file = File(File(context.filesDir, "layouts"), "$localName.json")
-                val localJson = if (file.exists()) file.readText().replace("\r", "") else null
+                val filename = if (isBaseLanguages) localName else "$localName.json"
+                val file = File(File(context.filesDir, "layouts"), filename)
                 
-                val remoteFileName = "${localName.lowercase().replace(" ", "_")}_backup.json"
-                val remoteJson = GoogleDriveClient.getFileContent(remoteFileName)?.replace("\r", "")
+                val localJson = if (file.exists()) {
+                    file.readText().replace("\r", "")
+                } else if (isBaseLanguages) {
+                    try {
+                        context.assets.open("layouts/$localName").bufferedReader().use { it.readText() }.replace("\r", "")
+                    } catch (e: Exception) {
+                        null
+                    }
+                } else {
+                    null
+                }
+                
+                val remoteFileName = if (isBaseLanguages) localName else "${localName.lowercase().replace(" ", "_")}_backup.json"
+                val remoteJson = GoogleDriveClient.getSubfolderFileContent(subfolderName, remoteFileName)?.replace("\r", "")
                 
                 if (remoteJson != null) {
-                    val localNormalized = localJson?.replace(Regex("\\s+"), "")
-                    val remoteNormalized = remoteJson.replace(Regex("\\s+"), "")
+                    val localNormalized = localJson?.replace(Regex("\\s+"), "")?.replace(Regex("(?s)/\\*.*?\\*/|//.*?\n"), "")
+                    val remoteNormalized = remoteJson.replace(Regex("\\s+"), "").replace(Regex("(?s)/\\*.*?\\*/|//.*?\n"), "")
                     val status = if (localNormalized == remoteNormalized) SyncStatus.SYNCED else SyncStatus.MODIFIED
                     items.add(LayoutSyncItem(localName, status, localJson, remoteJson))
                 } else {
                     items.add(LayoutSyncItem(localName, SyncStatus.LOCAL_ONLY, localJson, null))
                 }
-                processedNames.add(localName.lowercase().replace(" ", "_"))
+                processedNames.add(remoteFileName.lowercase())
             }
             
-            for (node in filesList) {
-                if (node is FileNode && node.name.endsWith("_backup.json")) {
-                    val cleanRemoteName = node.name.removeSuffix("_backup.json")
-                    if (!processedNames.contains(cleanRemoteName)) {
-                        val remoteJson = GoogleDriveClient.getFileContent(node.name)?.replace("\r", "")
+            for (node in remoteSubfolderFiles) {
+                if (node is FileNode) {
+                    val nodeNameLower = node.name.lowercase()
+                    if (!processedNames.contains(nodeNameLower)) {
+                        val remoteJson = GoogleDriveClient.getSubfolderFileContent(subfolderName, node.name)?.replace("\r", "")
                         if (remoteJson != null) {
-                            val displayName = try {
-                                JSONObject(remoteJson).optString("name", cleanRemoteName.replace("_", " ").replaceFirstChar { it.uppercase() })
-                            } catch (e: Exception) {
-                                cleanRemoteName.replace("_", " ").replaceFirstChar { it.uppercase() }
+                            val displayName = if (isBaseLanguages) {
+                                node.name
+                            } else {
+                                try {
+                                    JSONObject(remoteJson).optString("name", node.name.removeSuffix("_backup.json").replace("_", " ").replaceFirstChar { it.uppercase() })
+                                } catch (e: Exception) {
+                                    node.name.removeSuffix("_backup.json").replace("_", " ").replaceFirstChar { it.uppercase() }
+                                }
                             }
                             items.add(LayoutSyncItem(displayName, SyncStatus.CLOUD_ONLY, null, remoteJson))
                         }
@@ -161,6 +193,7 @@ fun CloudSyncScreen(
             isLoading = false
         } else {
             filesList = emptyList()
+            remoteSubfolderFiles = emptyList()
             syncItems = emptyList()
         }
     }
@@ -225,7 +258,7 @@ fun CloudSyncScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Google Drive Sync",
+                    text = if (isBaseLanguages) "Base Language Sync (Debug)" else "Google Drive Sync",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
@@ -486,7 +519,7 @@ fun CloudSyncScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "LAYOUT SYNCHRONIZATION",
+                            text = if (isBaseLanguages) "BASE LANGUAGES SYNCHRONIZATION" else "LAYOUT SYNCHRONIZATION",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
@@ -495,7 +528,7 @@ fun CloudSyncScreen(
                         
                         if (syncItems.isEmpty()) {
                             Text(
-                                text = "No layouts found locally or remotely in this directory.",
+                                text = if (isBaseLanguages) "No base languages found locally or remotely in this directory." else "No layouts found locally or remotely in this directory.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -549,9 +582,9 @@ fun CloudSyncScreen(
                                             IconButton(
                                                 onClick = {
                                                     coroutineScope.launch {
-                                                        val remoteFileName = "${item.name.lowercase().replace(" ", "_")}_backup.json"
+                                                        val remoteFileName = if (isBaseLanguages) item.name else "${item.name.lowercase().replace(" ", "_")}_backup.json"
                                                         if (item.localContent != null) {
-                                                            GoogleDriveClient.uploadFile(remoteFileName, item.localContent)
+                                                            GoogleDriveClient.uploadSubfolderFile(subfolderName, remoteFileName, item.localContent)
                                                             syncTrigger++
                                                         }
                                                     }
@@ -573,13 +606,16 @@ fun CloudSyncScreen(
                                                             val layoutsDir = File(context.filesDir, "layouts")
                                                             if (!layoutsDir.exists()) layoutsDir.mkdirs()
                                                             
-                                                            val localFile = File(layoutsDir, "${item.name}.json")
+                                                            val filename = if (isBaseLanguages) item.name else "${item.name}.json"
+                                                            val localFile = File(layoutsDir, filename)
                                                             localFile.writeText(item.remoteContent)
                                                             
-                                                            val list = getLayoutsList(context).toMutableList()
-                                                            if (!list.contains(item.name)) {
-                                                                list.add(item.name)
-                                                                com.gridtype.keyboard.saveLayoutsOrder(context, list)
+                                                            if (!isBaseLanguages) {
+                                                                val list = getLayoutsList(context).toMutableList()
+                                                                if (!list.contains(item.name)) {
+                                                                    list.add(item.name)
+                                                                    com.gridtype.keyboard.saveLayoutsOrder(context, list)
+                                                                }
                                                             }
                                                             syncTrigger++
                                                         }
@@ -593,12 +629,23 @@ fun CloudSyncScreen(
                                             }
                                         }
                                         
-                                        // Delete Local Layout Button (Cannot delete last layout)
+                                        // Delete Local Layout Button (Cannot delete last custom layout; cannot delete base assets)
                                         if (item.localContent != null) {
-                                            val canDelete = getLayoutsList(context).size > 1
+                                            val canDelete = if (isBaseLanguages) {
+                                                File(File(context.filesDir, "layouts"), item.name).exists()
+                                            } else {
+                                                getLayoutsList(context).size > 1
+                                            }
                                             IconButton(
                                                 onClick = {
-                                                    deleteLayout(context, item.name)
+                                                    if (isBaseLanguages) {
+                                                        val localFile = File(File(context.filesDir, "layouts"), item.name)
+                                                        if (localFile.exists()) {
+                                                            localFile.delete()
+                                                        }
+                                                    } else {
+                                                        deleteLayout(context, item.name)
+                                                    }
                                                     syncTrigger++
                                                 },
                                                 enabled = canDelete
@@ -616,14 +663,11 @@ fun CloudSyncScreen(
                                             IconButton(
                                                 onClick = {
                                                     coroutineScope.launch {
-                                                        // Resolve backup name or ID
-                                                        val remoteFileName = "${item.name.lowercase().replace(" ", "_")}_backup.json"
-                                                        // Find ID first in real API mode, or delete by simulated name
+                                                        val remoteFileName = if (isBaseLanguages) item.name else "${item.name.lowercase().replace(" ", "_")}_backup.json"
                                                         if (GoogleDriveClient.useSimulator) {
                                                             GoogleDriveClient.deleteNode("sim_${remoteFileName.lowercase()}")
                                                         } else {
-                                                            // For real API, search if file exists to get ID, then delete
-                                                            val fileNode = filesList.firstOrNull { it.name == remoteFileName }
+                                                            val fileNode = remoteSubfolderFiles.firstOrNull { it.name == remoteFileName }
                                                             if (fileNode != null) {
                                                                 GoogleDriveClient.deleteNode(fileNode.id)
                                                             }

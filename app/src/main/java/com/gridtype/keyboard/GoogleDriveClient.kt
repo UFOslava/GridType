@@ -78,7 +78,24 @@ object GoogleDriveClient {
                 )
             )
         }
+        val baseLanguagesFolder = FolderNode("BaseLanguages", "sim_baselanguages").apply {
+            children.add(
+                FileNode(
+                    "english.lang",
+                    "sim_english_lang",
+                    """
+                    {
+                      "name": "English",
+                      "mappings": [
+                        { "square": "12", "gesture": "tap", "direction": null, "value": "a" }
+                      ]
+                    }
+                    """.trimIndent()
+                )
+            )
+        }
         gridTypeFolder.children.add(layoutsFolder)
+        gridTypeFolder.children.add(baseLanguagesFolder)
         children.add(gridTypeFolder)
     }
 
@@ -343,6 +360,165 @@ object GoogleDriveClient {
             
             val uploadUrl = "https://www.googleapis.com/upload/drive/v3/files/$fileId?uploadType=media"
             makeHttpRequest(uploadUrl, "PATCH", content, "text/plain")
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun findSimulatedFolderById(current: FolderNode, id: String): FolderNode? {
+        if (current.id == id) return current
+        for (child in current.children) {
+            if (child is FolderNode) {
+                val found = findSimulatedFolderById(child, id)
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
+    private suspend fun getOrCreateSubfolder(parentFolderId: String, name: String): String {
+        if (useSimulator) {
+            val parent = findSimulatedFolderById(simulatedRoot, parentFolderId) ?: simulatedRoot
+            val existing = parent.children.firstOrNull { it is FolderNode && it.name == name } as? FolderNode
+            if (existing != null) {
+                return existing.id
+            }
+            val newId = "sim_${name.lowercase()}_${parentFolderId}"
+            val newFolder = FolderNode(name, newId)
+            parent.children.add(newFolder)
+            return newId
+        }
+
+        val query = "name = '$name' and '$parentFolderId' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+        val searchUrl = "https://www.googleapis.com/drive/v3/files?q=" +
+                URLEncoder.encode(query, "UTF-8") +
+                "&fields=" + URLEncoder.encode("files(id)", "UTF-8")
+        
+        try {
+            val response = makeHttpRequest(searchUrl, "GET")
+            val filesArray = JSONObject(response).getJSONArray("files")
+            if (filesArray.length() > 0) {
+                return filesArray.getJSONObject(0).getString("id")
+            }
+            
+            val createUrl = "https://www.googleapis.com/drive/v3/files"
+            val body = JSONObject().apply {
+                put("name", name)
+                put("mimeType", "application/vnd.google-apps.folder")
+                put("parents", org.json.JSONArray().put(parentFolderId))
+            }.toString()
+            
+            val createResponse = makeHttpRequest(createUrl, "POST", body, "application/json")
+            return JSONObject(createResponse).getString("id")
+        } catch (e: Exception) {
+            e.printStackTrace()
+            throw e
+        }
+    }
+
+    suspend fun listSubfolderFiles(subfolderName: String): List<DriveNode> {
+        if (!isConnected) return emptyList()
+        val parentId = getCurrentFolderId()
+        return try {
+            val subfolderId = getOrCreateSubfolder(parentId, subfolderName)
+            if (useSimulator) {
+                val subfolder = findSimulatedFolderById(simulatedRoot, subfolderId)
+                subfolder?.children?.toList() ?: emptyList()
+            } else {
+                val query = "'$subfolderId' in parents and trashed = false"
+                val url = "https://www.googleapis.com/drive/v3/files?q=" +
+                        URLEncoder.encode(query, "UTF-8") +
+                        "&fields=" + URLEncoder.encode("files(id,name,mimeType)", "UTF-8") +
+                        "&pageSize=100"
+                val response = makeHttpRequest(url, "GET")
+                val json = JSONObject(response)
+                val filesArray = json.getJSONArray("files")
+                val list = mutableListOf<DriveNode>()
+                for (i in 0 until filesArray.length()) {
+                    val fileObj = filesArray.getJSONObject(i)
+                    val id = fileObj.getString("id")
+                    val name = fileObj.getString("name")
+                    val mimeType = fileObj.getString("mimeType")
+                    if (mimeType == "application/vnd.google-apps.folder") {
+                        list.add(FolderNode(name, id))
+                    } else {
+                        list.add(FileNode(name, id, ""))
+                    }
+                }
+                list
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+
+    suspend fun getSubfolderFileContent(subfolderName: String, fileName: String): String? {
+        if (!isConnected) return null
+        val parentId = getCurrentFolderId()
+        return try {
+            val subfolderId = getOrCreateSubfolder(parentId, subfolderName)
+            if (useSimulator) {
+                val subfolder = findSimulatedFolderById(simulatedRoot, subfolderId)
+                val file = subfolder?.children?.firstOrNull { it is FileNode && it.name == fileName } as? FileNode
+                file?.content
+            } else {
+                val query = "name = '$fileName' and '$subfolderId' in parents and trashed = false"
+                val searchUrl = "https://www.googleapis.com/drive/v3/files?q=" +
+                        URLEncoder.encode(query, "UTF-8") +
+                        "&fields=" + URLEncoder.encode("files(id)", "UTF-8")
+                val searchResponse = makeHttpRequest(searchUrl, "GET")
+                val filesArray = JSONObject(searchResponse).getJSONArray("files")
+                if (filesArray.length() > 0) {
+                    val fileId = filesArray.getJSONObject(0).getString("id")
+                    val downloadUrl = "https://www.googleapis.com/drive/v3/files/$fileId?alt=media"
+                    makeHttpRequest(downloadUrl, "GET")
+                } else {
+                    null
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    suspend fun uploadSubfolderFile(subfolderName: String, fileName: String, content: String) {
+        if (!isConnected) return
+        val parentId = getCurrentFolderId()
+        try {
+            val subfolderId = getOrCreateSubfolder(parentId, subfolderName)
+            if (useSimulator) {
+                val subfolder = findSimulatedFolderById(simulatedRoot, subfolderId) ?: return
+                val existing = subfolder.children.firstOrNull { it is FileNode && it.name == fileName } as? FileNode
+                if (existing != null) {
+                    existing.content = content
+                } else {
+                    subfolder.children.add(FileNode(fileName, "sim_${fileName.lowercase()}", content))
+                }
+            } else {
+                val query = "name = '$fileName' and '$subfolderId' in parents and trashed = false"
+                val searchUrl = "https://www.googleapis.com/drive/v3/files?q=" +
+                        URLEncoder.encode(query, "UTF-8") +
+                        "&fields=" + URLEncoder.encode("files(id)", "UTF-8")
+                val searchResponse = makeHttpRequest(searchUrl, "GET")
+                val filesArray = JSONObject(searchResponse).getJSONArray("files")
+                
+                val fileId = if (filesArray.length() > 0) {
+                    filesArray.getJSONObject(0).getString("id")
+                } else {
+                    val createUrl = "https://www.googleapis.com/drive/v3/files"
+                    val body = JSONObject().apply {
+                        put("name", fileName)
+                        put("parents", org.json.JSONArray().put(subfolderId))
+                    }.toString()
+                    val createResponse = makeHttpRequest(createUrl, "POST", body, "application/json")
+                    JSONObject(createResponse).getString("id")
+                }
+                
+                val uploadUrl = "https://www.googleapis.com/upload/drive/v3/files/$fileId?uploadType=media"
+                makeHttpRequest(uploadUrl, "PATCH", content, "text/plain")
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

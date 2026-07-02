@@ -39,6 +39,14 @@ fun MainNavigation() {
         }
         entry<CloudSync> {
           com.gridtype.keyboard.ui.main.CloudSyncScreen(
+              isBaseLanguages = false,
+              onBackClick = { backStack.removeLastOrNull() },
+              modifier = Modifier.safeDrawingPadding().padding(16.dp)
+          )
+        }
+        entry<BaseLanguageSync> {
+          com.gridtype.keyboard.ui.main.CloudSyncScreen(
+              isBaseLanguages = true,
               onBackClick = { backStack.removeLastOrNull() },
               modifier = Modifier.safeDrawingPadding().padding(16.dp)
           )

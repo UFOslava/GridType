@@ -8,3 +8,4 @@ import kotlinx.serialization.Serializable
 @Serializable data object Preferences : NavKey
 @Serializable data class EditLayout(val layoutName: String) : NavKey
 @Serializable data object CloudSync : NavKey
+@Serializable data object BaseLanguageSync : NavKey

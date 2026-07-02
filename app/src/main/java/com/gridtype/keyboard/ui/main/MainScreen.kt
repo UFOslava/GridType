@@ -88,6 +88,7 @@ import androidx.navigation3.runtime.NavKey
 import com.gridtype.keyboard.CompassDirection
 import com.gridtype.keyboard.EditLayout
 import com.gridtype.keyboard.CloudSync
+import com.gridtype.keyboard.BaseLanguageSync
 import com.gridtype.keyboard.InteractionLookupEngine
 import com.gridtype.keyboard.InteractionType
 import com.gridtype.keyboard.Preferences
@@ -108,6 +109,9 @@ fun MainScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isDebug = remember {
+        (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    }
     var isEnabled by remember { mutableStateOf(false) }
     var isSelected by remember { mutableStateOf(false) }
 
@@ -209,6 +213,14 @@ fun MainScreen(
                 onClick = { onItemClick(CloudSync) }
             )
 
+            if (isDebug) {
+                SettingsListItem(
+                    title = "Base Language Sync",
+                    subtitle = "Sync base language configurations (.lang) via Google Drive",
+                    onClick = { onItemClick(BaseLanguageSync) }
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // Layouts List Section in Main Menu
@@ -219,9 +231,6 @@ fun MainScreen(
             )
 
             // Debug Category for Base Languages
-            val isDebug = remember {
-                (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            }
             if (isDebug) {
                 Spacer(modifier = Modifier.height(24.dp))
                 SettingsCategoryHeader(title = "Base Languages (Debug)")
