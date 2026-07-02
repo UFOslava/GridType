@@ -2,6 +2,7 @@ package com.gridtype.keyboard.ui.main
 
 import android.app.Activity
 import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -95,9 +96,6 @@ fun CloudSyncScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    
-    var emailInput by remember { mutableStateOf("developer@gridtype.com") }
-    var useSimulatorToggle by remember { mutableStateOf(GoogleDriveClient.useSimulator) }
     
     var syncTrigger by remember { mutableStateOf(0) }
     var isLoading by remember { mutableStateOf(false) }
@@ -202,6 +200,7 @@ fun CloudSyncScreen(
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        android.util.Log.d("GridTypeSync", "Sign-in activity result code: ${result.resultCode}")
         if (result.resultCode == Activity.RESULT_OK) {
             isLoading = true
             val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
@@ -219,15 +218,38 @@ fun CloudSyncScreen(
                             }
                             GoogleDriveClient.connectReal(account.email!!, token)
                         } catch (e: Exception) {
-                            e.printStackTrace()
+                            android.util.Log.e("GridTypeSync", "Token retrieval failed", e)
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, "Failed to get auth token: ${e.message}", Toast.LENGTH_LONG).show()
+                            }
                         } finally {
                             isLoading = false
                         }
                     }
+                } else {
+                    android.util.Log.e("GridTypeSync", "GoogleSignInAccount is null")
+                    Toast.makeText(context, "Sign-in failed: Account data is missing", Toast.LENGTH_LONG).show()
+                    isLoading = false
                 }
             } catch (e: ApiException) {
-                e.printStackTrace()
+                android.util.Log.e("GridTypeSync", "Sign-in failed with API exception: status code ${e.statusCode}", e)
+                Toast.makeText(context, "Sign-in failed: ${com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes.getStatusCodeString(e.statusCode)} (code ${e.statusCode})", Toast.LENGTH_LONG).show()
                 isLoading = false
+            }
+        } else {
+            android.util.Log.w("GridTypeSync", "Sign-in canceled or failed. Result code: ${result.resultCode}")
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            if (!task.isSuccessful) {
+                val exception = task.exception
+                if (exception is ApiException) {
+                    android.util.Log.e("GridTypeSync", "Sign-in task failure code: ${exception.statusCode}", exception)
+                    Toast.makeText(context, "Sign-in failed: ${com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes.getStatusCodeString(exception.statusCode)} (code ${exception.statusCode})", Toast.LENGTH_LONG).show()
+                } else {
+                    android.util.Log.e("GridTypeSync", "Sign-in task failed", exception)
+                    Toast.makeText(context, "Sign-in failed: ${exception?.message ?: "Unknown error"}", Toast.LENGTH_LONG).show()
+                }
+            } else {
+                Toast.makeText(context, "Sign-in canceled (code ${result.resultCode})", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -283,71 +305,24 @@ fun CloudSyncScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     
                     if (!GoogleDriveClient.isConnected) {
-                        // Simulator toggle
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                        Text(
+                            text = "Connect to your live Google Drive. Layout files will be stored directly on your personal Drive account inside the directory of your choice.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = {
+                                val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                    .requestEmail()
+                                    .requestScopes(Scope("https://www.googleapis.com/auth/drive.file"))
+                                    .build()
+                                val client = GoogleSignIn.getClient(context, gso)
+                                googleSignInLauncher.launch(client.signInIntent)
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "Use Sandbox Simulator",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Switch(
-                                checked = useSimulatorToggle,
-                                onCheckedChange = {
-                                    useSimulatorToggle = it
-                                    GoogleDriveClient.useSimulator = it
-                                }
-                            )
-                        }
-                        
-                        if (useSimulatorToggle) {
-                            Text(
-                                text = "Simulate Google Drive authentication and file backup operations (in-memory). No network access required.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            TextField(
-                                value = emailInput,
-                                onValueChange = { emailInput = it },
-                                label = { Text("Simulated Email") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = {
-                                    if (emailInput.isNotBlank()) {
-                                        GoogleDriveClient.connectSimulated(emailInput.trim())
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Connect Simulator")
-                            }
-                        } else {
-                            Text(
-                                text = "Connect to your live Google Drive. Layout files will be stored directly on your personal Drive account inside the directory of your choice.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(
-                                onClick = {
-                                    val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                                        .requestEmail()
-                                        .requestScopes(Scope("https://www.googleapis.com/auth/drive.file"))
-                                        .build()
-                                    val client = GoogleSignIn.getClient(context, gso)
-                                    googleSignInLauncher.launch(client.signInIntent)
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Sign In with Google")
-                            }
+                            Text("Sign In with Google")
                         }
                     } else {
                         Row(

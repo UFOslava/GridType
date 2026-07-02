@@ -31,7 +31,7 @@ data class FileNode(
 
 object GoogleDriveClient {
     // Mode toggle
-    var useSimulator by mutableStateOf(true)
+    var useSimulator by mutableStateOf(false)
     
     // Connection State
     var isConnected by mutableStateOf(false)
