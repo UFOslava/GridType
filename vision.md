@@ -1,0 +1,113 @@
+# GridType Vision
+
+> Status: living draft. Written from an interview with the project owner (Dec 2026).
+> Anything marked **Open** is deliberately undecided and should be explored, not guessed.
+
+## Why GridType exists
+
+MessagEase is a landmark input method: a tiny grid, gestures instead of a key per character,
+and a famously deep charset. It is also dated, missing features, and now behind a subscription
+that its pace of development doesn't justify. Its patent has expired.
+
+GridType is an open-source Android keyboard built on the same core idea, done properly:
+modern look, deep customization, no subscription. Familiar to MessagEase users, but not a
+pixel copy — we keep what works and fix what doesn't.
+
+## Fixed principles
+
+These are set in stone. Everything else is open to experiment.
+
+1. **The 4×4 grid.** The keyboard is always a 4×4 grid of cells (`00`..`33`, column then row).
+2. **The 3×3 input field.** Nine of those cells form the main input field. This is where
+   language characters live and what changes when the language changes.
+3. **The control cells.** The remaining 7 cells hold controls (hide, settings, backspace,
+   enter, space, cursor, …). They are far more locked down than the input field.
+4. **The gestures.** Input is a cell plus a gesture: tap, long press, drag (8 compass
+   directions), drag-and-return, bolt, loop.
+5. **Discoverability is a requirement.** If a friend can't figure out a function without
+   being told, the design is wrong — even if MessagEase did it that way.
+
+## Layers
+
+Every cell+gesture resolves through three layers, highest priority first:
+
+| Layer | Who sets it | Editable? |
+|---|---|---|
+| **Hardcoded** | The app. Internal functions on some gestures (hide, settings, backspace, …). | No. Shown disabled in the editor. |
+| **User** | The user, via the editor. Overrides the language. | Yes. Can be reset to the language default. |
+| **Language** | The language file (`.lang`). The default layout. | Only by authoring/editing a language. |
+
+(Hardcoded wins over everything; user wins over language.)
+
+## Modes
+
+A **mode** is a complete 4×4 grid definition — not just the 3×3. Switching mode may change
+control cells too (e.g. in numbers mode the `0` takes part of a shortened space bar).
+The same three layers apply inside every mode.
+
+- **Letters** and **Numbers** are the two main modes.
+- **Caps** is a third mode, but it is **optional per language** (Hebrew has none).
+  Proposed: caps is derived automatically by uppercasing the letters mode, with per-cell
+  overrides, so nobody maintains a second full layout.
+- **Each language owns its modes.** The numbers pad is editable per language (currency
+  symbols: ₪ vs $ vs €). A new language starts from a shared default numpad.
+- **Open:** how the user switches modes. MessagEase's method was not guessed by anyone we
+  asked. Try several approaches and test them on people.
+
+## Orientation and landscape
+
+- Size and position are stored separately for portrait and landscape.
+- **No split keyboard.** Two-handed split typing produced more mistakes.
+- Landscape keeps one grid; the extra width becomes a **side panel**. Candidates:
+  cursor/selection pad, numpad, word suggestions / prediction. **Open:** which, and whether
+  the user chooses.
+
+## Actions
+
+What a cell+gesture produces. Any of:
+
+- **Text** — a letter, a word, a string (up to 255 chars), emoji.
+- **Rich characters** — the MessagEase-style charset: `π² 7¾ ½ ° ± …`.
+- **Combining marks** — e.g. Hebrew niqqud, applied to the previous letter.
+- **Commands** — Tab, delete word, cursor moves, switch mode/language, hide, settings, …
+
+All text passes through the Unicode safety filter (`TextFilter.kt`).
+**Open:** RLM/LRM direction marks are currently stripped; Hebrew users may need them.
+
+## The layout editor
+
+The previous attempt failed because the built UI looked nothing like what was imagined.
+**Rule: the editor is designed as a visual mockup and agreed on before it is coded.**
+
+Flow:
+
+1. **Pick a cell** on a picture of the real grid.
+2. The cell shows its **gesture map**: every gesture and its current action.
+   Hardcoded gestures are greyed out; user overrides are marked as such.
+3. **Pick a gesture** and set its action:
+   - type it directly (with any keyboard, GridType included),
+   - search characters by Unicode name ("superscript two", "qamats"),
+   - or pick a command from a list.
+4. **Reset** an override back to the language default.
+
+Combining marks are displayed on a dotted circle (`◌ָ`) so they are visible.
+
+**Open:** whether outer control cells are partly user-customizable, and within what limits.
+
+## Emoji
+
+The emoji drawer (prefab library) works well. Keep it.
+
+## Non-goals (for now)
+
+- Split / two-thumb layouts.
+- Pixel-for-pixel MessagEase replication.
+- A subscription.
+
+## Open questions
+
+- Mode switching gesture/UX.
+- Landscape side-panel contents.
+- Which control cells become customizable.
+- Direction marks (RLM/LRM) in the filter.
+- Prediction / suggestions: whether, and where.
