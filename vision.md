@@ -47,10 +47,22 @@ The same three layers apply inside every mode.
 
 - **Letters** and **Numbers** are the two main modes.
 - **Caps** is a third mode, but it is **optional per language** (Hebrew has none).
-  Proposed: caps is derived automatically by uppercasing the letters mode, with per-cell
-  overrides, so nobody maintains a second full layout.
+  Whether a language has caps is decided by the language file, not by the user. Caps is
+  generated automatically by uppercasing the letters mode; users may override single caps
+  cells like any other cell. No "copy from" buttons.
 - **Each language owns its modes.** The numbers pad is editable per language (currency
   symbols: ₪ vs $ vs €). A new language starts from a shared default numpad.
+- **Custom modes.** A user may add their own modes to a language (e.g. "SSH", "Math"):
+  a full grid of their own, without touching the language's built-in modes.
+  - Every custom mode must contain a **"back to main layout"** action (hardcoded, so the user
+    can never get stuck).
+  - The default layouts reserve a **"go to custom mode 1"** action somewhere, so a custom
+    mode is always reachable. Users can also put "go to mode X" on any gesture, e.g. a
+    physicist puts their math-symbols mode next to the numbers rather than the letters.
+- **Per-app mode.** Android tells the keyboard which app owns the focused text field, and
+  what kind of field it is. Rules like "in Termux / JuiceSSH, start in SSH mode" pick the
+  starting mode (and optionally language) per app. Field types do the same generically:
+  a number field opens Numbers, a URL field can open a mode with `/ . :` up front.
 - **Open:** how the user switches modes. MessagEase's method was not guessed by anyone we
   asked. Try several approaches and test them on people.
 
@@ -70,9 +82,39 @@ What a cell+gesture produces. Any of:
 - **Rich characters** — the MessagEase-style charset: `π² 7¾ ½ ° ± …`.
 - **Combining marks** — e.g. Hebrew niqqud, applied to the previous letter.
 - **Commands** — Tab, delete word, cursor moves, switch mode/language, hide, settings, …
+- **Key combos** — real key events with modifiers: Ctrl+C, Ctrl+D, Esc, Alt+x, arrows,
+  F-keys, Home/End/PgUp. Terminals and SSH clients need key events, not committed text.
 
 All text passes through the Unicode safety filter (`TextFilter.kt`).
 **Open:** RLM/LRM direction marks are currently stripped; Hebrew users may need them.
+
+## Display
+
+- **Primary actions.** Each action has a "primary" checkbox. Default: only single letters
+  and digits are primary.
+- **Keyboard views:** Full (everything), Primary (declutter), Blind (no labels at all).
+- **Labels.** A plain character is shown as itself. Anything longer than 2 graphemes shows a
+  short user-editable label (≤3 chars) in a **dashed outline chip**; commands and key
+  combos show a **filled chip** with an icon. A chip can never be confused with a real
+  letter or emoji.
+- **Color by character type** (on the keyboard): tap letters, swipe letters and digits,
+  punctuation and symbols, combining marks each get their own color.
+
+## Themes
+
+- **Simple** (default): dark or light, plus **one hue per language**. The UI and the
+  keyboard derive every color from that hue: the hue itself for tap letters, a warmer
+  neighbour for swipe letters and digits, a cooler one for punctuation and symbols, faint
+  tints for backgrounds and outlines. Switching language visibly changes the color.
+- **Granular**: set symbol, background and outline colors individually.
+
+## Languages
+
+- The globe control cell (left column, 2nd row; `01`) shows a globe. Its long press
+  temporarily replaces the 3×3 with a picker of spelled-out language names (2×2 or 2–3
+  rows). **Open:** long press vs drag E (drag-and-return E currently cycles layouts).
+- Building a brand-new language is an advanced, separate tool, not part of the everyday
+  editor. "Total control is not always good."
 
 ## The layout editor
 
@@ -89,6 +131,8 @@ Flow:
    - search characters by Unicode name ("superscript two", "qamats"),
    - or pick a command from a list.
 4. **Reset** an override back to the language default.
+
+Mockup: https://claude.ai/artifact/GB88osZMeDVEYMH2xJU4QW
 
 Combining marks are displayed on a dotted circle (`◌ָ`) so they are visible.
 
@@ -107,6 +151,8 @@ The emoji drawer (prefab library) works well. Keep it.
 ## Open questions
 
 - Mode switching gesture/UX.
+- Where the default "go to custom mode 1" action lives.
+- Globe: long press vs drag E.
 - Landscape side-panel contents.
 - Which control cells become customizable.
 - Direction marks (RLM/LRM) in the filter.
