@@ -88,6 +88,11 @@ What a cell+gesture produces. Any of:
 - **Rich characters** — the MessagEase-style charset: `π² 7¾ ½ ° ± …`.
 - **Combining marks** — e.g. Hebrew niqqud, applied to the previous letter.
 - **Commands** — Tab, delete word, cursor moves, switch mode/language, hide, settings, …
+- **Clipboard** — Copy, Cut, **Paste last** (instant) and **Show clipboard** (history
+  picker) as separate actions. Clipboard history is not shown in private mode, and clips
+  that Android marks as sensitive are masked.
+- **Remove current word** — a supercharged backspace that deletes the whole word around the
+  cursor, next to the plain "delete word back".
 - **Key combos** — real key events with modifiers: Ctrl+C, Ctrl+D, Esc, Alt+x, arrows,
   F-keys, Home/End/PgUp. Terminals and SSH clients need key events, not committed text.
 
@@ -140,8 +145,11 @@ Playful feedback, never required for typing:
 ## Languages
 
 - The globe control cell (left column, 2nd row; `01`) shows a globe. Its long press
-  temporarily replaces the 3×3 with a picker of spelled-out language names (2×2 or 2–3
-  rows). **Open:** long press vs drag E (drag-and-return E currently cycles layouts).
+  temporarily replaces the 3×3 with a picker: one row per language (3 languages → 3 rows),
+  names spelled out, each row drawn in **that language's own color scheme**. Choose by
+  tapping a row, or by holding the globe, sliding onto a row and releasing.
+  **Open:** long press vs drag E (drag-and-return E currently cycles layouts).
+- Adding/removing languages lives in the language settings, not on the keyboard.
 - Building a brand-new language is an advanced, separate tool, not part of the everyday
   editor. "Total control is not always good."
 
