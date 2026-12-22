@@ -12,7 +12,11 @@ fun getLayoutsList(context: Context): List<String> {
         layoutsDir.mkdirs()
     }
 
-    var filesList = layoutsDir.listFiles()?.map { it.nameWithoutExtension } ?: emptyList()
+    var filesList = layoutsDir.listFiles()
+        ?.filter { it.extension == "json" } // locally edited .lang files live here too
+        ?.map { it.nameWithoutExtension }
+        ?.sorted() // listFiles() has no fixed order, and the language picker must
+        ?: emptyList()
 
     // If empty (first run, or if all layouts were deleted), initialize with English
     if (filesList.isEmpty()) {

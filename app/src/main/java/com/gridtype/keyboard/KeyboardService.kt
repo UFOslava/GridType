@@ -1,9 +1,21 @@
 package com.gridtype.keyboard
 
+import android.content.ClipboardManager
 import android.inputmethodservice.InputMethodService
+import android.os.SystemClock
+import android.text.InputType
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -18,7 +30,13 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
 
-    private val controller = KeyboardController()
+    private val controller = KeyboardController(::sendKey)
+    private val clipboardHistory = ClipboardHistory()
+    private val clipboardManager by lazy { getSystemService(ClipboardManager::class.java) }
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { recordClip() }
+    private var clips by mutableStateOf<List<Clip>>(emptyList())
+    private var isPrivateField by mutableStateOf(false)
+    private var inputSession by mutableIntStateOf(0)
     private val lifecycleRegistry by lazy { LifecycleRegistry(this) }
     private val store by lazy { ViewModelStore() }
     private val savedStateRegistryController by lazy { SavedStateRegistryController.create(this) }
@@ -32,6 +50,40 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
         com.vanniktech.emoji.EmojiManager.install(com.vanniktech.emoji.google.GoogleEmojiProvider())
         savedStateRegistryController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        clipboardManager.addPrimaryClipChangedListener(clipListener)
+        recordClip()
+    }
+
+    private fun currentClip(): Clip? {
+        val clip = try {
+            clipboardManager.primaryClip
+        } catch (e: SecurityException) {
+            null
+        }
+        if (clip == null || clip.itemCount == 0) return null
+        val text = clip.getItemAt(0).text?.toString() ?: return null
+        // The named constant for this key only exists from Android 13
+        val isSensitive = clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
+        return Clip(text, isSensitive)
+    }
+
+    private fun recordClip() {
+        if (isPrivateField) return
+        currentClip()?.let { clipboardHistory.add(it) }
+        clips = clipboardHistory.clips
+    }
+
+    private fun sendKey(keyCode: Int, metaState: Int) {
+        val connection = currentInputConnection ?: return
+        val now = SystemClock.uptimeMillis()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            connection.sendKeyEvent(
+                KeyEvent(
+                    now, now, action, keyCode, 0, metaState, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
+                    KeyEvent.FLAG_SOFT_KEYBOARD or KeyEvent.FLAG_KEEP_TOUCH_MODE
+                )
+            )
+        }
     }
 
     override fun onCreateInputView(): View {
@@ -48,29 +100,37 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
         }
         
         composeView.setContent {
-            KeyboardView(
-                onKeyClick = { text ->
-                    controller.handleKeyPress(text, currentInputConnection)
-                },
-                onSettingsClick = {
-                    val intent = android.content.Intent(this, MainActivity::class.java).apply {
-                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    startActivity(intent)
-                },
-                onBackspaceClick = {
-                    controller.handleDelete(currentInputConnection)
-                },
-                onHideKeyboardClick = {
-                    requestHideSelf(0)
-                },
-                onMoveCursorLeft = {
-                    sendDownUpKeyEvents(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
-                },
-                onMoveCursorRight = {
-                    sendDownUpKeyEvents(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
-                }
-            )
+            // Column 0 is always on the left, also when the phone itself is set to Hebrew or Arabic
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                KeyboardView(
+                    onKeyClick = { text ->
+                        controller.handleKeyPress(text, currentInputConnection)
+                    },
+                    onSettingsClick = {
+                        val intent = android.content.Intent(this, MainActivity::class.java).apply {
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                    },
+                    onHideKeyboardClick = {
+                        requestHideSelf(0)
+                    },
+                    onEdit = { command ->
+                        controller.handleEdit(
+                            command,
+                            currentInputConnection,
+                            isRtl = InteractionLookupEngine.isRtl,
+                            clipText = { currentClip()?.text }
+                        )
+                    },
+                    onPasteClip = { text ->
+                        controller.handleKeyPress(text, currentInputConnection)
+                    },
+                    clips = clips,
+                    isPrivateField = isPrivateField,
+                    inputSession = inputSession
+                )
+            }
         }
         
         return composeView
@@ -83,6 +143,8 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        isPrivateField = info != null && isPrivate(info.inputType, info.imeOptions)
+        if (!restarting) inputSession++
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     }
 
@@ -98,7 +160,21 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
 
     override fun onDestroy() {
         super.onDestroy()
+        clipboardManager.removePrimaryClipChangedListener(clipListener)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
+    }
+}
+
+/** Password fields, and fields that ask keyboards not to learn from them (e.g. incognito tabs). */
+internal fun isPrivate(inputType: Int, imeOptions: Int): Boolean {
+    if (imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0) return true
+    val variation = inputType and InputType.TYPE_MASK_VARIATION
+    return when (inputType and InputType.TYPE_MASK_CLASS) {
+        InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        else -> false
     }
 }
