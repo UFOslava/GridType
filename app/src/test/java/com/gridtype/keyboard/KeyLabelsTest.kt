@@ -32,6 +32,15 @@ class KeyLabelsTest {
     }
 
     @Test
+    fun cursorArrows_pointTheWayTheyAreDragged() {
+        fun icon(command: KeyboardCommand, direction: CompassDirection) =
+            keyLabelFor(command, InteractionType.DRAG, direction)?.icon
+        assertEquals(KeyIcons.Left, icon(KeyboardCommand.CursorBack, CompassDirection.W))
+        assertEquals(KeyIcons.Left, icon(KeyboardCommand.CursorForward, CompassDirection.W)) // Right-to-left
+        assertEquals(KeyIcons.DeleteRight, icon(KeyboardCommand.DeleteForward, CompassDirection.E))
+    }
+
+    @Test
     fun emptyGestures_haveNoLabel() {
         assertNull(keyLabelFor(null, InteractionType.TAP))
         assertNull(label(""))

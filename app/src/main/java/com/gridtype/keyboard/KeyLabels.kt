@@ -40,16 +40,22 @@ enum class LabelKind { TAP_LETTER, SWIPE_LETTER, SYMBOL, MARK, TEXT_CHIP, CONTRO
 /** One label on a key: either [text] or, for some control actions, an [icon]. */
 data class KeyLabel(val kind: LabelKind, val text: String = "", val icon: ImageVector? = null)
 
-/** The label for [command], or null when there is nothing to draw for it. */
-fun keyLabelFor(command: KeyboardCommand?, type: InteractionType): KeyLabel? = when (command) {
+/**
+ * The label for [command], or null when there is nothing to draw for it.
+ * Arrows point the way the finger drags, so they stay right when back and forward swap in right-to-left languages.
+ */
+fun keyLabelFor(command: KeyboardCommand?, type: InteractionType, direction: CompassDirection? = null): KeyLabel? = when (command) {
     is KeyboardCommand.TypeString -> textLabel(command.cleanText, type)
-    KeyboardCommand.SmartBackspace -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Backspace)
+    KeyboardCommand.SmartBackspace, KeyboardCommand.DeleteForward ->
+        KeyLabel(LabelKind.CONTROL, icon = if (direction == CompassDirection.E) KeyIcons.DeleteRight else KeyIcons.DeleteLeft)
+    KeyboardCommand.CursorBack, KeyboardCommand.CursorForward ->
+        KeyLabel(LabelKind.CONTROL, icon = if (direction == CompassDirection.E) KeyIcons.Right else KeyIcons.Left)
+    KeyboardCommand.Copy -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Copy)
+    KeyboardCommand.PasteLast -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Paste)
     KeyboardCommand.CarriageReturn -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Return)
     KeyboardCommand.HideKeyboard -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Down)
-    KeyboardCommand.MoveCursorLeft, KeyboardCommand.DecrementHorizontalOffset ->
-        KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Left)
-    KeyboardCommand.MoveCursorRight, KeyboardCommand.IncrementHorizontalOffset ->
-        KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Right)
+    KeyboardCommand.DecrementHorizontalOffset -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Left)
+    KeyboardCommand.IncrementHorizontalOffset -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Right)
     KeyboardCommand.IncrementHeight -> KeyLabel(LabelKind.CONTROL, text = "h+")
     KeyboardCommand.DecrementHeight -> KeyLabel(LabelKind.CONTROL, text = "h−")
     else -> null
@@ -164,7 +170,8 @@ fun KeyCell(
             tapLabel?.let { LabelView(it, keySize * 0.42f, Alignment.Center, palette) }
 
             for ((direction, alignment) in swipeSlots) {
-                val label = keyLabelFor(commandAt(InteractionType.DRAG, direction), InteractionType.DRAG) ?: continue
+                val label = keyLabelFor(commandAt(InteractionType.DRAG, direction), InteractionType.DRAG, direction)
+                    ?: continue
                 val size = if (label.kind == LabelKind.SWIPE_LETTER) keySize * 0.25f else keySize * 0.21f
                 LabelView(label, size, alignment, palette)
             }
@@ -209,8 +216,11 @@ private fun Modifier.dashedOutline(color: Color) = drawBehind {
 }
 
 /** Line icons for the control actions, on a 24x24 grid. Drawn here because fonts vary in which symbols they have. */
-private object KeyIcons {
-    val Backspace = icon("M9 5H21V19H9L2 12ZM12 9L18 15M18 9L12 15")
+internal object KeyIcons {
+    val DeleteLeft = icon("M9 5H21V19H9L2 12ZM12 9L18 15M18 9L12 15")
+    val DeleteRight = icon("M15 5H3V19H15L22 12ZM12 9L6 15M6 9L12 15")
+    val Copy = icon("M9 8H20V21H9ZM5 16H4V3H15V4")
+    val Paste = icon("M8 5H5V21H19V5H16M8 3H16V7H8Z")
     val Return = icon("M20 5V13H4M9 8L4 13L9 18")
     val Space = icon("M4 10V15H20V10")
     val Down = icon("M5 9L12 16L19 9")
