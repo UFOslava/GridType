@@ -47,10 +47,28 @@ The same three layers apply inside every mode.
 
 - **Letters** and **Numbers** are the two main modes.
 - **Caps** is a third mode, but it is **optional per language** (Hebrew has none).
-  Proposed: caps is derived automatically by uppercasing the letters mode, with per-cell
-  overrides, so nobody maintains a second full layout.
+  Whether a language has caps is decided by the language file, not by the user. Caps is
+  generated automatically by uppercasing the letters mode; users may override single caps
+  cells like any other cell. No "copy from" buttons.
 - **Each language owns its modes.** The numbers pad is editable per language (currency
   symbols: ₪ vs $ vs €). A new language starts from a shared default numpad.
+- **Custom modes.** A user may add their own modes to a language (e.g. "SSH", "Math"):
+  a full grid of their own, without touching the language's built-in modes.
+  - Every custom mode must contain a **"back to main layout"** action (hardcoded, so the user
+    can never get stuck).
+  - The default layouts reserve a **"go to custom mode 1"** action somewhere, so a custom
+    mode is always reachable. Users can also put "go to mode X" on any gesture, e.g. a
+    physicist puts their math-symbols mode next to the numbers rather than the letters.
+- **Per-app mode.** Android tells the keyboard which app owns the focused text field, and
+  what kind of field it is. Rules like "in Termux / JuiceSSH, start in SSH mode" pick the
+  starting mode (and optionally language) per app. Field types do the same generically:
+  a number field opens Numbers, a URL field can open a mode with `/ . :` up front.
+- **Private mode (hidden, automatic).** Password fields, and fields that ask for no
+  learning (e.g. incognito tabs), switch off gesture confirmations, haptics, the
+  near-cursor echo and any prediction/learning. The user never picks it.
+- **Modifiers / terminal layout** is just a custom mode the user navigates to. GridType won't
+  try to ship 60 terminal commands like dedicated SSH keyboards; it gives power users the
+  tools to build their own.
 - **Open:** how the user switches modes. MessagEase's method was not guessed by anyone we
   asked. Try several approaches and test them on people.
 
@@ -70,9 +88,83 @@ What a cell+gesture produces. Any of:
 - **Rich characters** — the MessagEase-style charset: `π² 7¾ ½ ° ± …`.
 - **Combining marks** — e.g. Hebrew niqqud, applied to the previous letter.
 - **Commands** — Tab, delete word, cursor moves, switch mode/language, hide, settings, …
+- **Clipboard** — Copy, Cut, **Paste last** (instant) and **Show clipboard** (history
+  picker) as separate actions. Clipboard history is not shown in private mode, and clips
+  that Android marks as sensitive are masked.
+- **Remove current word** — a supercharged backspace that deletes the whole word around the
+  cursor, next to the plain "delete word back".
+- **Default backspace cell gestures** (logical directions, see below):
+  tap = delete one back · swipe *back* = delete one back · swipe *forward* = delete one
+  forward · drag-return *back* = delete word back (Ctrl+Backspace) · drag-return
+  *forward* = delete word forward (Ctrl+Delete) · loop = remove the whole current word.
+- **Writing direction.** "Back" and "forward" follow the active keyboard language: in an
+  LTR language back = left, in an RTL language (Hebrew) back = right, i.e. you always
+  swipe toward the text you are deleting. Decided by the keyboard language, not the text
+  under the cursor, so it stays predictable in mixed Hebrew/English text. **One rule
+  for everything:** all back/forward gestures flip together on a direction change —
+  backspace/delete and the space-bar cursor swipes alike (in Hebrew, swiping right on
+  the space bar moves the cursor back).
+- **Key combos** — real key events with modifiers: Ctrl+C, Ctrl+D, Esc, Alt+x, arrows,
+  F-keys, Home/End/PgUp. Terminals and SSH clients need key events, not committed text.
 
 All text passes through the Unicode safety filter (`TextFilter.kt`).
 **Open:** RLM/LRM direction marks are currently stripped; Hebrew users may need them.
+
+## Display
+
+- **Primary actions.** Each action has a "primary" checkbox. Default: only single letters
+  and digits are primary.
+- **Keyboard views:** Full (everything), Primary (declutter), Blind (no labels at all).
+- **Labels.** A plain character is shown as itself. Anything longer than 2 graphemes shows a
+  short user-editable label (≤3 chars) in a **dashed outline chip**; commands and key
+  combos show a **filled chip** with an icon. A chip can never be confused with a real
+  letter or emoji.
+- **Color by character type** (on the keyboard): tap letters, swipe letters and digits,
+  punctuation and symbols, combining marks each get their own color.
+
+## Typing effects (nice-to-have)
+
+Playful feedback, never required for typing:
+
+- **Slash trail on the keyboard:** the finger leaves a short trail along the gesture, like a
+  blade swipe. Drawn inside the keyboard itself, so no platform risk.
+  - The trail is **render-only and separate from gesture detection**: detection reads raw
+    touch points; the trail just draws them. Changing the effect can never change what
+    gets typed.
+  - Better than a chain of circles: a smoothed path (spline through the touch points)
+    drawn as a **tapered ribbon**, thick at the finger and thinning and fading toward the
+    tail within ~150 ms, with a soft glow, colored from the theme hue. Every frame, at the
+    screen's full refresh rate.
+  - On release, a small burst in the gesture's direction confirms which gesture was
+    recognised (the color could tell its type: tap, drag, loop…).
+- **Letter pop at the cursor (experimental):** the typed character appears next to the text
+  cursor with a tiny burst that follows the gesture's direction. Possible because a
+  keyboard can learn the cursor's screen position (`CursorAnchorInfo`) and its window can be
+  taller than the keys with touches passing through and the app not resized. Keyboard
+  windows are trusted, so this is not a "draw over apps" overlay. Not every app reports the
+  cursor; there it falls back to nothing. Validate with a throwaway prototype first.
+- Both are off in private mode and can be turned off entirely.
+
+## Themes
+
+- **Simple** (default): dark or light, plus **one hue per language**. The UI and the
+  keyboard derive every color from that hue: the hue itself for tap letters, a warmer
+  neighbour for swipe letters and digits, a cooler one for punctuation and symbols, faint
+  tints for backgrounds and outlines. Switching language visibly changes the color.
+- **Granular**: set symbol, background and outline colors individually.
+
+## Languages
+
+- The globe control cell (left column, 2nd row; `01`) shows a globe. Its long press
+  temporarily replaces the 3×3 with a picker: one row per language (3 languages → 3 rows),
+  names spelled out, each row drawn in **that language's own color scheme**. Choose by
+  tapping a row, or by holding the globe, sliding onto a row and releasing.
+  **Open:** long press vs drag E (drag-and-return E currently cycles layouts).
+- The picker's language order is fixed (set in settings) and identical from every language,
+  so the hand learns positions; it never reorders by recent use.
+- Adding/removing languages lives in the language settings, not on the keyboard.
+- Building a brand-new language is an advanced, separate tool, not part of the everyday
+  editor. "Total control is not always good."
 
 ## The layout editor
 
@@ -89,6 +181,8 @@ Flow:
    - search characters by Unicode name ("superscript two", "qamats"),
    - or pick a command from a list.
 4. **Reset** an override back to the language default.
+
+Mockup: https://claude.ai/artifact/GB88osZMeDVEYMH2xJU4QW
 
 Combining marks are displayed on a dotted circle (`◌ָ`) so they are visible.
 
@@ -107,6 +201,8 @@ The emoji drawer (prefab library) works well. Keep it.
 ## Open questions
 
 - Mode switching gesture/UX.
+- Where the default "go to custom mode 1" action lives.
+- Globe: long press vs drag E.
 - Landscape side-panel contents.
 - Which control cells become customizable.
 - Direction marks (RLM/LRM) in the filter.
