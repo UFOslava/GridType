@@ -93,6 +93,15 @@ What a cell+gesture produces. Any of:
   that Android marks as sensitive are masked.
 - **Remove current word** — a supercharged backspace that deletes the whole word around the
   cursor, next to the plain "delete word back".
+- **Default backspace cell gestures** (logical directions, see below):
+  tap = delete one back · swipe *back* = delete one back · swipe *forward* = delete one
+  forward · drag-return *back* = delete word back (Ctrl+Backspace) · drag-return
+  *forward* = delete word forward (Ctrl+Delete) · loop = remove the whole current word.
+- **Writing direction.** "Back" and "forward" follow the active keyboard language: in an
+  LTR language back = left, in an RTL language (Hebrew) back = right, i.e. you always
+  swipe toward the text you are deleting. Decided by the keyboard language, not the text
+  under the cursor, so it stays predictable in mixed Hebrew/English text. Cursor-move
+  swipes on the space bar stay visual (left moves left), like arrow keys.
 - **Key combos** — real key events with modifiers: Ctrl+C, Ctrl+D, Esc, Alt+x, arrows,
   F-keys, Home/End/PgUp. Terminals and SSH clients need key events, not committed text.
 
