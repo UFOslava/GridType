@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material.icons.Icons
@@ -517,21 +516,14 @@ fun KeyboardView(
                             ) {
                                 for (x in 0..3) {
                                     val name = "$x$y"
-                                    val isPressed = activeSquare == name
-                                    Box(
+                                    KeyCell(
+                                        square = name,
+                                        isPressed = activeSquare == name,
                                         modifier = Modifier
                                             .width(gridWidth / 4)
                                             .height(currentHeight / 4)
-                                            .background(if (isPressed) Color(0xFF6C5DD3) else Color(0xFF2E2F3E))
-                                            .border(width = 0.5.dp, color = Color(0xFF4E4F62)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = name,
-                                            color = Color.White,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                    ) { type, direction ->
+                                        InteractionLookupEngine.commandAt(name, type, direction)
                                     }
                                 }
                             }

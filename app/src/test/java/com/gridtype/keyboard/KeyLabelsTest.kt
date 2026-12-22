@@ -1,0 +1,39 @@
+package com.gridtype.keyboard
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class KeyLabelsTest {
+
+    private fun label(text: String, type: InteractionType = InteractionType.DRAG): Pair<LabelKind, String>? =
+        keyLabelFor(KeyboardCommand.TypeString(text), type)?.let { it.kind to it.text }
+
+    @Test
+    fun plainCharacters_areShownAsThemselves() {
+        assertEquals(LabelKind.TAP_LETTER to "a", label("a", InteractionType.TAP))
+        assertEquals(LabelKind.SWIPE_LETTER to "v", label("v"))
+        assertEquals(LabelKind.SWIPE_LETTER to "7", label("7"))
+        assertEquals(LabelKind.SYMBOL to "$", label("$"))
+        assertEquals(LabelKind.SYMBOL to "π²", label("π²"))
+        assertEquals(LabelKind.SYMBOL to "😊", label("😊"))
+    }
+
+    @Test
+    fun combiningMarks_areShownOnADottedCircle() {
+        assertEquals(LabelKind.MARK to "\u25CC\u05B8", label("\u05B8"))
+        // A letter that carries a mark is still a letter
+        assertEquals(LabelKind.SWIPE_LETTER to "\u05D0\u05B8", label("\u05D0\u05B8"))
+    }
+
+    @Test
+    fun longText_getsAShortenedChip() {
+        assertEquals(LabelKind.TEXT_CHIP to "th…", label("thanks!"))
+    }
+
+    @Test
+    fun emptyGestures_haveNoLabel() {
+        assertNull(keyLabelFor(null, InteractionType.TAP))
+        assertNull(label(""))
+    }
+}

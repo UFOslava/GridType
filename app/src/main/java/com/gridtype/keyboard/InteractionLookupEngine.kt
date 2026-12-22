@@ -1,6 +1,9 @@
 package com.gridtype.keyboard
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import org.json.JSONObject
 import java.io.File
 
@@ -31,6 +34,8 @@ data class LookupKey(
 object InteractionLookupEngine {
     private val hardcodedTable = mutableMapOf<LookupKey, KeyboardCommand>()
     private val activeLayoutTable = mutableMapOf<LookupKey, KeyboardCommand>()
+
+    private var layoutVersion by mutableIntStateOf(0)
 
     init {
         // 1. "00" tap hides the keyboard
@@ -108,6 +113,7 @@ object InteractionLookupEngine {
                     activeLayoutTable.putAll(baseMap)
                 }
             }
+            layoutVersion++
         }
     }
 
@@ -210,6 +216,12 @@ object InteractionLookupEngine {
         synchronized(this) {
             return activeLayoutTable[key]
         }
+    }
+
+    /** The command on a gesture, for drawing labels. Composables that call this redraw when the layout reloads. */
+    fun commandAt(square: String, type: InteractionType, direction: CompassDirection?): KeyboardCommand? {
+        layoutVersion // Read, so that Compose tracks it
+        return lookup(InteractionDescription(square, emptyList(), Interaction(type, direction), emptyList()))
     }
 
     fun isHardcoded(square: String, type: InteractionType, direction: CompassDirection?): Boolean {
