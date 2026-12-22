@@ -112,6 +112,15 @@ Playful feedback, never required for typing:
 
 - **Slash trail on the keyboard:** the finger leaves a short trail along the gesture, like a
   blade swipe. Drawn inside the keyboard itself, so no platform risk.
+  - The trail is **render-only and separate from gesture detection**: detection reads raw
+    touch points; the trail just draws them. Changing the effect can never change what
+    gets typed.
+  - Better than a chain of circles: a smoothed path (spline through the touch points)
+    drawn as a **tapered ribbon**, thick at the finger and thinning and fading toward the
+    tail within ~150 ms, with a soft glow, colored from the theme hue. Every frame, at the
+    screen's full refresh rate.
+  - On release, a small burst in the gesture's direction confirms which gesture was
+    recognised (the color could tell its type: tap, drag, loop…).
 - **Letter pop at the cursor (experimental):** the typed character appears next to the text
   cursor with a tiny burst that follows the gesture's direction. Possible because a
   keyboard can learn the cursor's screen position (`CursorAnchorInfo`) and its window can be
