@@ -106,14 +106,19 @@ All text passes through the Unicode safety filter (`TextFilter.kt`).
 - **Color by character type** (on the keyboard): tap letters, swipe letters and digits,
   punctuation and symbols, combining marks each get their own color.
 
-## Near-cursor feedback (experimental)
+## Typing effects (nice-to-have)
 
-Android lets a keyboard ask for the text cursor's screen position
-(`CursorAnchorInfo`), and the keyboard's window can be larger than the visible keys
-with touches passing through. Together that allows drawing small effects **next to the
-cursor**, e.g. an echo of the character just typed or a confirmation of the gesture, so
-the eyes can stay on the text. Not every app reports the cursor (some terminals and web
-views don't); there it silently falls back to nothing. Off in private mode.
+Playful feedback, never required for typing:
+
+- **Slash trail on the keyboard:** the finger leaves a short trail along the gesture, like a
+  blade swipe. Drawn inside the keyboard itself, so no platform risk.
+- **Letter pop at the cursor (experimental):** the typed character appears next to the text
+  cursor with a tiny burst that follows the gesture's direction. Possible because a
+  keyboard can learn the cursor's screen position (`CursorAnchorInfo`) and its window can be
+  taller than the keys with touches passing through and the app not resized. Keyboard
+  windows are trusted, so this is not a "draw over apps" overlay. Not every app reports the
+  cursor; there it falls back to nothing. Validate with a throwaway prototype first.
+- Both are off in private mode and can be turned off entirely.
 
 ## Themes
 
