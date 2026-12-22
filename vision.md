@@ -149,6 +149,8 @@ Playful feedback, never required for typing:
   names spelled out, each row drawn in **that language's own color scheme**. Choose by
   tapping a row, or by holding the globe, sliding onto a row and releasing.
   **Open:** long press vs drag E (drag-and-return E currently cycles layouts).
+- The picker's language order is fixed (set in settings) and identical from every language,
+  so the hand learns positions; it never reorders by recent use.
 - Adding/removing languages lives in the language settings, not on the keyboard.
 - Building a brand-new language is an advanced, separate tool, not part of the everyday
   editor. "Total control is not always good."
