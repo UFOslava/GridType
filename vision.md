@@ -100,8 +100,10 @@ What a cell+gesture produces. Any of:
 - **Writing direction.** "Back" and "forward" follow the active keyboard language: in an
   LTR language back = left, in an RTL language (Hebrew) back = right, i.e. you always
   swipe toward the text you are deleting. Decided by the keyboard language, not the text
-  under the cursor, so it stays predictable in mixed Hebrew/English text. Cursor-move
-  swipes on the space bar stay visual (left moves left), like arrow keys.
+  under the cursor, so it stays predictable in mixed Hebrew/English text. **One rule
+  for everything:** all back/forward gestures flip together on a direction change —
+  backspace/delete and the space-bar cursor swipes alike (in Hebrew, swiping right on
+  the space bar moves the cursor back).
 - **Key combos** — real key events with modifiers: Ctrl+C, Ctrl+D, Esc, Alt+x, arrows,
   F-keys, Home/End/PgUp. Terminals and SSH clients need key events, not committed text.
 
