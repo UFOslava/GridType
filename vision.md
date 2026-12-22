@@ -63,6 +63,12 @@ The same three layers apply inside every mode.
   what kind of field it is. Rules like "in Termux / JuiceSSH, start in SSH mode" pick the
   starting mode (and optionally language) per app. Field types do the same generically:
   a number field opens Numbers, a URL field can open a mode with `/ . :` up front.
+- **Private mode (hidden, automatic).** Password fields, and fields that ask for no
+  learning (e.g. incognito tabs), switch off gesture confirmations, haptics, the
+  near-cursor echo and any prediction/learning. The user never picks it.
+- **Modifiers / terminal layout** is just a custom mode the user navigates to. GridType won't
+  try to ship 60 terminal commands like dedicated SSH keyboards; it gives power users the
+  tools to build their own.
 - **Open:** how the user switches modes. MessagEase's method was not guessed by anyone we
   asked. Try several approaches and test them on people.
 
@@ -99,6 +105,15 @@ All text passes through the Unicode safety filter (`TextFilter.kt`).
   letter or emoji.
 - **Color by character type** (on the keyboard): tap letters, swipe letters and digits,
   punctuation and symbols, combining marks each get their own color.
+
+## Near-cursor feedback (experimental)
+
+Android lets a keyboard ask for the text cursor's screen position
+(`CursorAnchorInfo`), and the keyboard's window can be larger than the visible keys
+with touches passing through. Together that allows drawing small effects **next to the
+cursor**, e.g. an echo of the character just typed or a confirmation of the gesture, so
+the eyes can stay on the text. Not every app reports the cursor (some terminals and web
+views don't); there it silently falls back to nothing. Off in private mode.
 
 ## Themes
 
