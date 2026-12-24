@@ -154,7 +154,11 @@ Playful feedback, never required for typing:
 - Entirely on the phone: a bundled word list per supported language (English so far), plus
   Android's personal dictionary. No typed text is stored or sent.
 - Never in private mode, or in address, code and terminal fields.
-- **Later:** judging by context, to catch a real word in the wrong place ("form" for "from").
+- Most typos here are a swipe that registered as a tap or as the next direction. So a stray symbol
+  inside a word counts as a typo, and rare words that such a slip produces ("jut" for "but") are
+  left out of the dictionary.
+- **Later:** judging by context, to catch a real word in the wrong place ("form" for "from"). The
+  same slips tell which words are likely to be mixed up.
 
 ## Themes
 

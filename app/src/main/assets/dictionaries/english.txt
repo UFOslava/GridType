@@ -347,6 +347,7 @@ Ba
 Baath
 Babette
 Bacall
+Bach
 Backus
 Baffin
 Baggie
@@ -551,6 +552,7 @@ Blankenship
 Blantyre
 Blatz
 Blevins
+Bloch
 Blockbuster
 Blondel
 Blondie
@@ -1895,6 +1897,7 @@ Goren
 Gorey
 Gorgas
 Goulburn
+Gould
 Gr
 Grable
 Graceland
@@ -2317,6 +2320,7 @@ Jagiellon
 Jaguar
 Jahangir
 Jaime
+Jain
 Jake
 Jamaal
 Jamal
@@ -3398,6 +3402,7 @@ Monchengladbach
 Mondale
 Monera
 Monessen
+Monet
 MongoDB
 Monica
 Monique
@@ -3587,6 +3592,7 @@ Niebuhr
 Nieves
 Nigel
 Niihau
+Nike
 Nikita
 Nikki
 Niklaus
@@ -6172,7 +6178,6 @@ adaptive
 adaptor
 adaptors
 adapts
-adar
 add
 addable
 addams
@@ -6574,7 +6579,6 @@ aeroplanes
 aerosol
 aerosols
 aerospace
-aery
 aeschylus
 aesculapius
 aesop
@@ -8223,7 +8227,6 @@ antecedent
 antecedents
 antechamber
 antechambers
-anted
 antedate
 antedated
 antedates
@@ -9059,7 +9062,6 @@ aridly
 ariel
 aries
 arieses
-aright
 ariosto
 arise
 arisen
@@ -9607,7 +9609,6 @@ assyrians
 astaire
 astarte
 astatine
-aster
 asterisk
 asterisked
 asterisking
@@ -9951,7 +9952,6 @@ audubon
 augean
 auger
 augers
-aught
 aughts
 augment
 augmentation
@@ -10403,7 +10403,6 @@ bacchanals
 bacchic
 bacchus
 baccy
-bach
 bachelor
 bachelorhood
 bachelors
@@ -12676,7 +12675,6 @@ biretta
 birettas
 birkenstock
 birmingham
-biro
 birth
 birthday
 birthdays
@@ -13090,7 +13088,6 @@ blobbed
 blobbing
 blobs
 bloc
-bloch
 block
 blockade
 blockaded
@@ -13859,7 +13856,6 @@ borzoi
 borzois
 bosch
 bose
-bosh
 boshter
 bosker
 bosnia
@@ -15162,7 +15158,6 @@ buoyantly
 buoyed
 buoying
 buoys
-bur
 burbank
 burberry
 burble
@@ -15687,7 +15682,6 @@ cakes
 cakewalk
 cakewalks
 caking
-cal
 calabash
 calabashes
 calaboose
@@ -19990,7 +19984,6 @@ comical
 comicality
 comically
 comics
-comin
 coming
 comings
 comintern
@@ -21302,7 +21295,6 @@ consummations
 consumption
 consumptive
 consumptives
-cont
 contact
 contactable
 contacted
@@ -21689,7 +21681,6 @@ convulsive
 convulsively
 conway
 cony
-coo
 cooed
 cooee
 cooeed
@@ -21732,7 +21723,6 @@ cooling
 coolly
 coolness
 cools
-coon
 coons
 coonskin
 coonskins
@@ -22402,7 +22392,6 @@ counts
 county
 countywide
 coup
-coupe
 couperin
 coupes
 couple
@@ -22839,7 +22828,6 @@ credulity
 credulous
 credulously
 credulousness
-cree
 creed
 creeds
 creek
@@ -23183,7 +23171,6 @@ crouch
 crouched
 crouches
 crouching
-croup
 croupier
 croupiers
 croupiest
@@ -28011,7 +27998,6 @@ dogwoods
 doha
 doilies
 doily
-doin
 doing
 doings
 dolby
@@ -28234,7 +28220,6 @@ dosages
 dose
 dosed
 doses
-dosh
 dosimeter
 dosimeters
 dosing
@@ -28612,7 +28597,6 @@ dreamt
 dreamworld
 dreamworlds
 dreamy
-drear
 drearier
 dreariest
 drearily
@@ -29336,7 +29320,6 @@ eaters
 eatery
 eating
 eats
-eave
 eaves
 eavesdrop
 eavesdropped
@@ -29941,7 +29924,6 @@ elizabethan
 elizabethans
 elk
 elks
-ell
 ellington
 ellipse
 ellipses
@@ -30731,7 +30713,6 @@ enormity
 enormous
 enormously
 enormousness
-enos
 enough
 enplane
 enplaned
@@ -31222,7 +31203,6 @@ erasures
 erato
 eratosthenes
 erbium
-ere
 erebus
 erect
 erected
@@ -33595,7 +33575,6 @@ fidgets
 fidgety
 fiduciaries
 fiduciary
-fie
 fief
 fiefdom
 fiefdoms
@@ -34761,7 +34740,6 @@ folktale
 folktales
 folkway
 folkways
-foll
 follicle
 follicles
 follies
@@ -35766,7 +35744,6 @@ frizzles
 frizzling
 frizzly
 frizzy
-fro
 frobisher
 frock
 frocks
@@ -36227,7 +36204,6 @@ gabonese
 gaborone
 gabriel
 gabs
-gad
 gadabout
 gadabouts
 gadded
@@ -36307,14 +36283,12 @@ galilean
 galileans
 galilee
 galileo
-gall
 gallant
 gallantly
 gallantry
 gallants
 gallbladder
 gallbladders
-galled
 galleon
 galleons
 galleria
@@ -36328,7 +36302,6 @@ gallicism
 gallicisms
 gallimaufries
 gallimaufry
-galling
 gallium
 gallivant
 gallivanted
@@ -36342,7 +36315,6 @@ galloping
 gallops
 galloway
 gallows
-galls
 gallstone
 gallstones
 gallup
@@ -36466,7 +36438,6 @@ gaped
 gapes
 gaping
 gaps
-gar
 garage
 garaged
 garages
@@ -36786,7 +36757,6 @@ genealogies
 genealogist
 genealogists
 genealogy
-genera
 general
 generalisation
 generalisations
@@ -37029,7 +36999,6 @@ getaway
 getaways
 gethsemane
 gets
-gettin
 getting
 getty
 gettysburg
@@ -37690,7 +37659,6 @@ goggled
 goggles
 goggling
 gogol
-goin
 going
 goings
 goiter
@@ -37891,7 +37859,6 @@ gouges
 gouging
 goulash
 goulashes
-gould
 gounod
 gourd
 gourde
@@ -39193,7 +39160,6 @@ hairy
 haiti
 haitian
 haitians
-haj
 hajj
 hajjes
 hajji
@@ -39273,7 +39239,6 @@ halogens
 haloing
 halon
 halos
-hals
 halsey
 halt
 halted
@@ -40372,7 +40337,6 @@ henpecking
 henpecks
 henry
 hens
-hep
 heparin
 hepatic
 hepatitis
@@ -40612,7 +40576,6 @@ hiders
 hides
 hiding
 hidings
-hie
 hied
 hieing
 hierarchic
@@ -40917,7 +40880,6 @@ hocking
 hocks
 hockshop
 hockshops
-hod
 hodgepodge
 hodgepodges
 hodgkin
@@ -41001,7 +40963,6 @@ holidays
 holier
 holiest
 holiness
-holing
 holism
 holistic
 holistically
@@ -45337,7 +45298,6 @@ irascibly
 irate
 irately
 irateness
-ire
 ireful
 ireland
 irene
@@ -45613,7 +45573,6 @@ itinerary
 its
 itself
 ivan
-ives
 ivied
 ivies
 ivorian
@@ -45711,7 +45670,6 @@ jailhouse
 jailhouses
 jailing
 jails
-jain
 jainism
 jaipur
 jakarta
@@ -45859,7 +45817,6 @@ jehovah
 jejuna
 jejune
 jejunum
-jell
 jelled
 jellied
 jellies
@@ -46446,7 +46403,6 @@ justify
 justifying
 justly
 justness
-jut
 jute
 jutland
 juts
@@ -46793,9 +46749,6 @@ killings
 killjoy
 killjoys
 kills
-kiln
-kilned
-kilning
 kilns
 kilo
 kilobyte
@@ -47664,7 +47617,6 @@ lashing
 lashings
 lass
 lassa
-lasses
 lassie
 lassies
 lassitude
@@ -47962,7 +47914,6 @@ leapfrogs
 leaping
 leaps
 leapt
-lear
 learn
 learnability
 learnable
@@ -48252,7 +48203,6 @@ leopard
 leopardess
 leopardesses
 leopards
-leos
 leotard
 leotards
 leper
@@ -48714,7 +48664,6 @@ linchpin
 linchpins
 lincoln
 lincolns
-lind
 lindbergh
 linden
 lindens
@@ -49326,7 +49275,6 @@ lookalikes
 looked
 looker
 lookers
-lookin
 looking
 lookout
 lookouts
@@ -50206,7 +50154,6 @@ makeup
 makeups
 makeweight
 makeweights
-makin
 making
 makings
 malabo
@@ -53336,7 +53283,6 @@ mondays
 mondrian
 monegasque
 monegasques
-monet
 monetarily
 monetarism
 monetarist
@@ -54014,7 +53960,6 @@ mr
 mri
 mrs
 ms
-mt
 mtge
 much
 mucilage
@@ -54569,7 +54514,6 @@ nacreous
 nader
 nadir
 nadirs
-nae
 naff
 naffer
 naffest
@@ -55443,7 +55387,6 @@ nihilist
 nihilistic
 nihilists
 nijinsky
-nike
 nikkei
 nil
 nile
@@ -55770,7 +55713,6 @@ nonflying
 nonfood
 nonfreezing
 nonfunctional
-nong
 nongovernmental
 nongranular
 nongs
@@ -56127,7 +56069,6 @@ notepaper
 notes
 noteworthiness
 noteworthy
-nothin
 nothing
 nothingness
 nothings
@@ -56782,7 +56723,6 @@ oddments
 oddness
 odds
 ode
-oder
 odes
 odessa
 odets
@@ -57482,7 +57422,6 @@ orinoco
 oriole
 orioles
 orion
-orison
 orisons
 oriya
 orizaba
@@ -57643,7 +57582,6 @@ ounces
 our
 ours
 ourselves
-oust
 ousted
 ouster
 ousters
@@ -60028,7 +59966,6 @@ peelers
 peeling
 peelings
 peels
-peen
 peens
 peep
 peepbo
@@ -62791,7 +62728,6 @@ positivists
 positron
 positrons
 posits
-poss
 posse
 posses
 possess
@@ -62938,7 +62874,6 @@ potful
 potfuls
 pothead
 potheads
-pother
 potherb
 potherbs
 pothered
@@ -63048,7 +62983,6 @@ powwowing
 powwows
 pox
 poxes
-pp
 ppl
 pr
 practicability
@@ -64840,7 +64774,6 @@ psychotics
 psychotropic
 psychotropics
 psychs
-pt
 ptah
 ptarmigan
 ptarmigans
@@ -64948,7 +64881,6 @@ pulaski
 pulchritude
 pulchritudinous
 pule
-puled
 pules
 puling
 pulitzer
@@ -66565,12 +66497,10 @@ realpolitik
 reals
 realtor
 realty
-ream
 reamed
 reamer
 reamers
 reaming
-reams
 reanalyse
 reanalysed
 reanalyses
@@ -69957,7 +69887,6 @@ rigours
 rigs
 rile
 riled
-riles
 riley
 riling
 rilke
@@ -69965,7 +69894,6 @@ rill
 rills
 rim
 rimbaud
-rime
 rimed
 rimes
 riming
@@ -70091,7 +70019,6 @@ rivalling
 rivalries
 rivalry
 rivals
-rive
 rived
 riven
 river
@@ -70115,14 +70042,12 @@ riveting
 rivets
 riviera
 rivieras
-riving
 rivulet
 rivulets
 riyadh
 riyal
 riyals
 rizal
-rn
 roach
 roaches
 road
@@ -70476,7 +70401,6 @@ rotation
 rotational
 rotations
 rotatory
-rote
 rotgut
 rothko
 rothschild
@@ -70597,7 +70521,6 @@ routs
 roux
 roué
 roués
-rove
 roved
 rover
 rovers
@@ -71108,7 +71031,6 @@ saintlike
 saintliness
 saintly
 saints
-saith
 sakai
 sake
 sakharov
@@ -72545,7 +72467,6 @@ seaplane
 seaplanes
 seaport
 seaports
-sear
 search
 searchable
 searched
@@ -72775,10 +72696,8 @@ seemliness
 seemly
 seems
 seen
-seep
 seepage
 seeped
-seeping
 seeps
 seer
 seers
@@ -74126,7 +74045,6 @@ showstoppers
 showstopping
 showtime
 showy
-shpt
 shrank
 shrapnel
 shred
@@ -74279,7 +74197,6 @@ siblings
 sibyl
 sibylline
 sibyls
-sic
 sicced
 siccing
 sichuan
@@ -74525,7 +74442,6 @@ silkscreens
 silkworm
 silkworms
 silky
-sill
 sillier
 sillies
 silliest
@@ -74649,7 +74565,6 @@ singalongs
 singapore
 singaporean
 singaporeans
-singe
 singed
 singeing
 singer
@@ -75341,7 +75256,6 @@ slobbers
 slobbery
 slobbing
 slobs
-sloe
 sloes
 slog
 slogan
@@ -76298,7 +76212,6 @@ somerset
 somersets
 somersetted
 somersetting
-somethin
 something
 somethings
 sometime
@@ -76449,10 +76362,8 @@ sortieing
 sorties
 sorting
 sorts
-sot
 sots
 sottish
-sou
 sou'wester
 soufflé
 soufflés
@@ -80901,7 +80812,6 @@ talkie
 talkier
 talkies
 talkiest
-talkin
 talking
 talks
 talky
@@ -81481,7 +81391,6 @@ tegucigalpa
 tehran
 tektite
 tektites
-tel
 telecast
 telecaster
 telecasters
@@ -82391,7 +82300,6 @@ throb
 throbbed
 throbbing
 throbs
-throe
 throes
 thrombi
 thrombolytic
@@ -84361,7 +84269,6 @@ troposphere
 tropospheres
 troppo
 trot
-troth
 trots
 trotsky
 trotted
@@ -84526,7 +84433,6 @@ truthfulness
 truthiness
 truths
 try
-tryin
 trying
 tryingly
 tryout
@@ -85160,7 +85066,6 @@ umiaks
 umlaut
 umlauts
 umm
-ump
 umped
 umping
 umpire
@@ -87323,7 +87228,6 @@ usury
 utah
 utahan
 utahans
-ute
 utensil
 utensils
 uteri
@@ -87844,7 +87748,6 @@ venues
 venus
 venuses
 venusian
-ver
 veracious
 veraciously
 veracity
@@ -87954,7 +87857,6 @@ versions
 verso
 versos
 versus
-vert
 vertebra
 vertebrae
 vertebral
@@ -88814,7 +88716,6 @@ waivers
 waives
 waiving
 wake
-waked
 wakeful
 wakefully
 wakefulness
@@ -88832,7 +88733,6 @@ wale
 waled
 wales
 walesa
-waling
 walk
 walkabout
 walkabouts
@@ -89480,7 +89380,6 @@ weepings
 weeps
 weepy
 weer
-wees
 weest
 weevil
 weevils
@@ -90493,7 +90392,6 @@ wok
 woke
 woken
 woks
-wold
 wolds
 wolf
 wolfe
@@ -90705,7 +90603,6 @@ workhorse
 workhorses
 workhouse
 workhouses
-workin
 working
 workingman
 workingmen
@@ -91214,7 +91111,6 @@ yippee
 yipping
 yips
 ymir
-yo
 yob
 yobbo
 yobbos

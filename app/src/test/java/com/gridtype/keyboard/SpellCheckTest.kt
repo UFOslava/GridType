@@ -49,6 +49,20 @@ class SpellCheckTest {
     }
 
     @Test
+    fun buzzesOnWordsThatLostASwipe() {
+        // Also where a rare real word is left over
+        assertTypos("yo wold tel me fro there ", "yo", "wold", "tel", "fro")
+        assertTypos("goin hom tomorro ", "goin", "hom", "tomorro")
+    }
+
+    @Test
+    fun buzzesOnSwipesThatBecameATapOrTheNextDirection() {
+        assertTypos("oou hane rade jut ", "oou", "hane", "rade", "jut")
+        assertTypos("kno* wha|ever a\\out ha-e ", "kno", "wha|ever", "a\\out", "ha-e")
+        assertTypos("*hello* **bold** [note] at a b&b, R&B, 50% off, $20, e-mail ")
+    }
+
+    @Test
     fun checksPartsOfWords() {
         assertTypos("a well-knwon fact ", "well-knwon")
         assertTypos("hwo's teh's ", "hwo's", "teh's")

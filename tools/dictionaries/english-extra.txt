@@ -1,16 +1,15 @@
 # Informal and newer words that SCOWL leaves out
 adhd ahh ahem aint aww awww bae bc bday blog brb bro bros bruh btw cafe cafes
 chatbot chatbots cringe crypto cuz cya dev devs diy dm dms doggo dope dude dudes dunno
-emoji emojis eww fam fave faves fml ftw fwiw fyi gif gifs gimme goin gonna gotcha gotta gramps
+emoji emojis eww fam fave faves fml ftw fwiw fyi gif gifs gimme gonna gotcha gotta gramps
 haha hahaha hahahaha heh hehe hehehe hmm hmu hola idk iirc ikr imho imo info intro irl
 jk kinda lemme lmao lmfao lol lols lotta lmk meds meh meme memes mhm mmm mocktail
 nah naw nevermind nope np nsfw nvm oh ohh oi ok okay omg omw oops ooh oughta oof ouch outta
-pdf pfft ping pls plz pls podcast podcasts ppl pro pros psst rn rofl
+pdf pfft ping pls plz pls podcast podcasts ppl pro pros psst rofl
 selfie selfies shoulda shush smh sorta spam sup sus tbh thx tho thru til tmi tmrw tsk ttyl tv tvs
 tysm ty ugh uh uhh uhm um umm upvote vibe vibes wanna whatcha whoa whoo woah woohoo wtf wth
-ya yall yay yeah yep yikes yo yup yummy yuck zzz
+ya yall yay yeah yep yikes yup yummy yuck zzz
 afk bf bff convo dawg em gf hehehehe heya imma lil prolly sheesh ur woot yah
-comin doin gettin lookin makin nothin somethin talkin tryin workin
 fuckin freakin friggin shithole dumbass bullshitting cos coz coulda woulda musta
 # Contractions with more than one ending
 couldn't've wouldn't've shouldn't've y'all o'clock ma'am 'cause 'em 'til
@@ -38,12 +37,14 @@ mahjong matcha messagease gridtype microplastic microplastics offscreen paraceta
 sashimi seatbelt seatbelts shawarma staycation sudoku telehealth vape vaping vegan vegans yoga
 unboxing unfollow unfollowed unfriend unfriended unironically upcycle upcycled voiceover
 coworker coworkers coworking hackathon hackathons crowdfunding crowdsource crowdsourced
-hanukkah hebrew shabbat shalom shekel shekels tel
+hanukkah hebrew shabbat shalom shekel shekels
 # Short abbreviations and units; the rest of SCOWL's look too much like typos
 adj aka alt apr approx apt asap ave avg blvd cal cc cm const dec dept diy dr eg etc ex ext feb ft gb gen govt
-hq hr hrs ie inc int jan jr jul jun kb kg kid km kph lb lbs ltd max mb mg mic min misc ml mm mph mr mrs ms mt nov
-nth oct oz pc pcs pg pkg pm pp ps pt qty re rec ref rep rpm sec sep sept sq sr st std tb tbsp temp tsp ver vol vs wk yr yrs
+hq hr hrs ie inc int jan jr jul jun kb kg kid km kph lb lbs ltd max mb mg mic min misc ml mm mph mr mrs ms nov
+nth oct oz pc pcs pg pkg pm ps qty re rec ref rep rpm sec sep sept sq sr st std tb tbsp temp tsp ver vol vs wk yr yrs
 ah aw eh er ew ow snuck
 ai atm bbc ceo cia cpr cv dna dj dvd dvds eu fbi gdp hiv ip iq irs isp lsd mba mri nasa nato nhs nyc otp pcr phd
 pin pr qa rip sat suv uk un usa vat vip
 Connor Liam Rebecca Zach
+# Names whose lower-case form is in english-excluded.txt
+Bach Bloch Gould Jain Monet Nike

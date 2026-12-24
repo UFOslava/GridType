@@ -54,7 +54,8 @@ internal fun finishedWord(before: CharSequence, typed: String): FinishedWord? {
     if (start == 0 && before.length >= SPELL_CONTEXT) return null
     if (start > 0 && !canPrecedeWord(before[start - 1])) return null
 
-    val word = before.substring(start).replace('\u2019', '\'').trim('\'', '-')
+    if (start < before.length && before[start] == '#') return null // hashtag
+    val word = before.substring(start).replace('\u2019', '\'').trim { it in "'-" || it in STRAY_SYMBOLS }
     if (word.isEmpty()) return null
     val previous = before.substring(0, start).trimEnd { it != '\n' && (it.isWhitespace() || it in OPENERS) }
     return FinishedWord(word, startsSentence = previous.isEmpty() || previous.last() in SENTENCE_ENDS)
@@ -63,19 +64,26 @@ internal fun finishedWord(before: CharSequence, typed: String): FinishedWord? {
 /**
  * Whether [word] is misspelled. Leaves alone what a dictionary can't judge: names, words in capitals,
  * other alphabets, and letters stretched on purpose ("sooo").
+ *
+ * On this keyboard most typos are a swipe that registered as a tap or as the next direction, which
+ * leaves a wrong letter or, about as often, a symbol in the middle of the word.
  */
 internal fun isTypo(word: FinishedWord, dictionary: WordList): Boolean {
     val text = Normalizer.normalize(word.text, Normalizer.Form.NFC)
     if (isKnown(text, dictionary)) return false
-    if (text.any { !it.isLetter() && it != '\'' && it != '-' }) return false
+    if (text.any { !it.isLetter() && it !in "'-" && it !in STRAY_SYMBOLS }) return false
     if (text.any { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN }) return false
     if (text[0].isUpperCase() && !word.startsSentence) return false
     if (text.drop(1).any { it.isUpperCase() }) return false
     if (STRETCHED.containsMatchIn(text)) return false
+    if (text.any { it in STRAY_SYMBOLS }) return text.count { it.isLetter() } >= 3 // not "b&b"
 
     val parts = text.split('-')
     // Short pieces of a compound are often prefixes: re-, co-, un-
-    if (parts.size > 1) return parts.any { it.length > 3 && !isKnown(it, dictionary) }
+    if (parts.size > 1) {
+        // "ha-e" for "have"; a single letter does start a compound, as in "e-mail"
+        return parts.any { it.length > 3 && !isKnown(it, dictionary) } || parts.last().length == 1
+    }
     return text.length > 1
 }
 
@@ -89,6 +97,8 @@ private fun isKnown(word: String, dictionary: WordList): Boolean {
 internal const val SPELL_CONTEXT = 100
 
 private const val OPENERS = "([{\"“”„«‘*•-–—"
+/** Symbols next to letters on the keyboard that have no place inside a word. */
+private const val STRAY_SYMBOLS = "\\*|•%&#$€£°^~`´¨¿¡[{"
 private const val SENTENCE_ENDS = ".!?…\n"
 private val SUFFIXES = listOf("'s", "'ll", "'d")
 private val STRETCHED = Regex("(\\p{L})\\1\\1", RegexOption.IGNORE_CASE)
@@ -96,6 +106,6 @@ private val STRETCHED = Regex("(\\p{L})\\1\\1", RegexOption.IGNORE_CASE)
 private fun endsWord(c: Char) = c.isWhitespace() || c in ".,!?;:…)]}\"”»"
 
 private fun isTokenChar(c: Char) =
-    c.isLetterOrDigit() || c in "'\u2019-_" || Character.getType(c) == Character.NON_SPACING_MARK.toInt()
+    c.isLetterOrDigit() || c in "'\u2019-_" || c in STRAY_SYMBOLS || Character.getType(c) == Character.NON_SPACING_MARK.toInt()
 
 private fun canPrecedeWord(c: Char) = c.isWhitespace() || c in OPENERS || c in ",;!?"
