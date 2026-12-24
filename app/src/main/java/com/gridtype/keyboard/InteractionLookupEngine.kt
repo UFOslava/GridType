@@ -1,8 +1,14 @@
 package com.gridtype.keyboard
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 
 sealed interface KeyboardCommand {
     data class TypeString(val text: String) : KeyboardCommand {
@@ -10,16 +16,35 @@ sealed interface KeyboardCommand {
     }
     object OpenEmojiDrawer : KeyboardCommand
     object OpenSettings : KeyboardCommand
-    object SmartBackspace : KeyboardCommand
     object HideKeyboard : KeyboardCommand
-    object MoveCursorLeft : KeyboardCommand
-    object MoveCursorRight : KeyboardCommand
     object IncrementHeight : KeyboardCommand
     object DecrementHeight : KeyboardCommand
     object IncrementHorizontalOffset : KeyboardCommand
     object DecrementHorizontalOffset : KeyboardCommand
     object CarriageReturn : KeyboardCommand
     object CycleLayout : KeyboardCommand
+    object OpenLanguagePicker : KeyboardCommand
+    object ShowClipboard : KeyboardCommand
+    object Shift : KeyboardCommand
+    object CapsLock : KeyboardCommand
+    object Unshift : KeyboardCommand
+
+    // Edits to the focused text field, carried out by KeyboardController.
+    // "Back" and "forward" follow the writing direction: back is left in English, right in Hebrew.
+    sealed interface Edit : KeyboardCommand
+    object SmartBackspace : Edit
+    object DeleteForward : Edit
+    object DeleteWordBack : Edit
+    object DeleteWordForward : Edit
+    object RemoveCurrentWord : Edit
+    object CursorBack : Edit
+    object CursorForward : Edit
+    object Copy : Edit
+    object Cut : Edit
+    object PasteLast : Edit
+    object Tab : Edit
+    /** Merges the two characters before the cursor into one: e then ^ becomes ê. */
+    object Combine : Edit
 }
 
 data class LookupKey(
@@ -28,9 +53,40 @@ data class LookupKey(
     val direction: CompassDirection?
 )
 
+/** Capitals for the next letter only, or until switched off. */
+enum class ShiftState { OFF, ONCE, LOCKED }
+
 object InteractionLookupEngine {
+    /** Commands a layout file can put on a gesture, by the name used in its "command" field. */
+    private val layoutCommands = mapOf(
+        "shift" to KeyboardCommand.Shift,
+        "unshift" to KeyboardCommand.Unshift,
+        "tab" to KeyboardCommand.Tab,
+        "combine" to KeyboardCommand.Combine
+    )
+
+    /** Compose state, so that the key labels switch between small and capital letters. */
+    var shiftState by mutableStateOf(ShiftState.OFF)
+        internal set
+
+    /** Call after typing [text]: a single-letter shift ends with the first letter. */
+    fun onTextTyped(text: String) {
+        if (shiftState == ShiftState.ONCE && text.any { it.isLetter() }) shiftState = ShiftState.OFF
+    }
+
     private val hardcodedTable = mutableMapOf<LookupKey, KeyboardCommand>()
     private val activeLayoutTable = mutableMapOf<LookupKey, KeyboardCommand>()
+
+    /** Changes on every load. Compose state, so anything drawn from [commandAt] redraws with the layout. */
+    private var layoutVersion by mutableIntStateOf(0)
+
+    /** Cells whose W/E gestures mean back/forward, so they swap in right-to-left languages. */
+    private val directionalSquares = setOf("02", "13", "23", "33")
+
+    /** True when the active keyboard language is written right to left. */
+    @Volatile
+    var isRtl: Boolean = false
+        internal set
 
     init {
         // 1. "00" tap hides the keyboard
@@ -42,6 +98,13 @@ object InteractionLookupEngine {
         // 3. "02" tap is smart backspace
         hardcodedTable[LookupKey("02", InteractionType.TAP, null)] = KeyboardCommand.SmartBackspace
 
+        // Rest of the backspace cell, written for left-to-right (see directionalSquares)
+        hardcodedTable[LookupKey("02", InteractionType.DRAG, CompassDirection.W)] = KeyboardCommand.SmartBackspace
+        hardcodedTable[LookupKey("02", InteractionType.DRAG, CompassDirection.E)] = KeyboardCommand.DeleteForward
+        hardcodedTable[LookupKey("02", InteractionType.DRAG_RETURN, CompassDirection.W)] = KeyboardCommand.DeleteWordBack
+        hardcodedTable[LookupKey("02", InteractionType.DRAG_RETURN, CompassDirection.E)] = KeyboardCommand.DeleteWordForward
+        hardcodedTable[LookupKey("02", InteractionType.LOOP, null)] = KeyboardCommand.RemoveCurrentWord
+
         // 4. "03" tap is carriage return
         hardcodedTable[LookupKey("03", InteractionType.TAP, null)] = KeyboardCommand.CarriageReturn
 
@@ -50,11 +113,11 @@ object InteractionLookupEngine {
         hardcodedTable[LookupKey("23", InteractionType.TAP, null)] = KeyboardCommand.TypeString(" ")
         hardcodedTable[LookupKey("33", InteractionType.TAP, null)] = KeyboardCommand.TypeString(" ")
 
-        // 6. "W" drag is cursor left, "E" drag is cursor right (only for spacebar squares 13, 23, and 33)
+        // 6. "W" drag is cursor back, "E" drag is cursor forward in left-to-right languages (only for spacebar squares 13, 23, and 33)
         val spacebarSquares = listOf("13", "23", "33")
         for (sq in spacebarSquares) {
-            hardcodedTable[LookupKey(sq, InteractionType.DRAG, CompassDirection.W)] = KeyboardCommand.MoveCursorLeft
-            hardcodedTable[LookupKey(sq, InteractionType.DRAG, CompassDirection.E)] = KeyboardCommand.MoveCursorRight
+            hardcodedTable[LookupKey(sq, InteractionType.DRAG, CompassDirection.W)] = KeyboardCommand.CursorBack
+            hardcodedTable[LookupKey(sq, InteractionType.DRAG, CompassDirection.E)] = KeyboardCommand.CursorForward
         }
 
         // 7. Height adjustment dragging: decrement on "00" S drag, increment on "00" N drag
@@ -67,11 +130,22 @@ object InteractionLookupEngine {
 
         // 9. "01" square East drag-return cycles the layout
         hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.E)] = KeyboardCommand.CycleLayout
+
+        // 10. "01" (globe) long-press opens the language picker
+        hardcodedTable[LookupKey("01", InteractionType.LONG_PRESS, null)] = KeyboardCommand.OpenLanguagePicker
+
+        // 11. Clipboard on the globe cell: up takes text out (copy, with return: cut),
+        // down brings it in (paste last, with return: pick from history)
+        hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.N)] = KeyboardCommand.Copy
+        hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.N)] = KeyboardCommand.Cut
+        hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.S)] = KeyboardCommand.PasteLast
+        hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.S)] = KeyboardCommand.ShowClipboard
     }
 
     fun loadLayout(context: Context) {
         synchronized(this) {
             activeLayoutTable.clear()
+            baseDirection = null
 
             val sharedPrefs = context.getSharedPreferences("gridtype_settings", Context.MODE_PRIVATE)
             val activeLayoutName = sharedPrefs.getString("active_layout", "English") ?: "English"
@@ -108,7 +182,34 @@ object InteractionLookupEngine {
                     activeLayoutTable.putAll(baseMap)
                 }
             }
+            isRtl = isRtlLayout(
+                baseDirection,
+                activeLayoutTable.values.filterIsInstance<KeyboardCommand.TypeString>().map { it.cleanText }
+            )
+            shiftState = ShiftState.OFF
+            layoutVersion++
         }
+    }
+
+    /** The "writingDirection" ("ltr" or "rtl") of the language file being loaded, if it has one. */
+    private var baseDirection: String? = null
+
+    /** The declared direction if there is one, otherwise whichever direction most mapped letters use. */
+    internal fun isRtlLayout(declared: String?, values: Collection<String>): Boolean {
+        when (declared?.lowercase()) {
+            "rtl" -> return true
+            "ltr" -> return false
+        }
+        var rtl = 0
+        var ltr = 0
+        for (value in values) {
+            when (value.codePoints().toArray().firstOrNull()?.let { Character.getDirectionality(it) }) {
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> rtl++
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT -> ltr++
+            }
+        }
+        return rtl > ltr
     }
 
     private fun loadLayoutFileFromAssets(context: Context, assetPath: String): Map<LookupKey, KeyboardCommand> {
@@ -125,20 +226,9 @@ object InteractionLookupEngine {
             // Strip comments
             jsonString = jsonString.replace(Regex("(?s)/\\*.*?\\*/|//.*?\r?\n"), "")
             val jsonObject = JSONObject(jsonString)
+            baseDirection = jsonObject.optString("writingDirection").ifEmpty { null }
             val mappingsArray = jsonObject.getJSONArray("mappings")
-            for (i in 0 until mappingsArray.length()) {
-                val mapObj = mappingsArray.getJSONObject(i)
-                val square = mapObj.getString("square")
-                val gestureStr = mapObj.getString("gesture")
-                val directionStr = if (mapObj.isNull("direction")) null else mapObj.getString("direction")
-                val value = mapObj.getString("value")
-
-                val gesture = parseGestureType(gestureStr) ?: continue
-                val direction = parseCompassDirection(directionStr)
-                val filteredValue = sanitizeInputText(value).take(255)
-
-                map[LookupKey(square, gesture, direction)] = KeyboardCommand.TypeString(filteredValue)
-            }
+            map.putAll(parseMappings(mappingsArray))
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -153,21 +243,25 @@ object InteractionLookupEngine {
             jsonString = jsonString.replace(Regex("(?s)/\\*.*?\\*/|//.*?\r?\n"), "")
             val jsonObject = JSONObject(jsonString)
             val overridesArray = jsonObject.getJSONArray("overrides")
-            for (i in 0 until overridesArray.length()) {
-                val mapObj = overridesArray.getJSONObject(i)
-                val square = mapObj.getString("square")
-                val gestureStr = mapObj.getString("gesture")
-                val directionStr = if (mapObj.isNull("direction")) null else mapObj.getString("direction")
-                val value = mapObj.getString("value")
-
-                val gesture = parseGestureType(gestureStr) ?: continue
-                val direction = parseCompassDirection(directionStr)
-                val filteredValue = sanitizeInputText(value).take(255)
-
-                map[LookupKey(square, gesture, direction)] = KeyboardCommand.TypeString(filteredValue)
-            }
+            map.putAll(parseMappings(overridesArray))
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+        return map
+    }
+
+    private fun parseMappings(mappings: JSONArray): Map<LookupKey, KeyboardCommand> {
+        val map = mutableMapOf<LookupKey, KeyboardCommand>()
+        for (i in 0 until mappings.length()) {
+            val mapObj = mappings.getJSONObject(i)
+            val square = mapObj.getString("square")
+            val gesture = parseGestureType(mapObj.getString("gesture")) ?: continue
+            val direction = parseCompassDirection(if (mapObj.isNull("direction")) null else mapObj.getString("direction"))
+            val value = sanitizeInputText(mapObj.getString("value")).take(255)
+
+            // Text wins, so typing a value over a command in the layout editor replaces the command
+            val command = if (value.isEmpty()) layoutCommands[mapObj.optString("command")] else null
+            map[LookupKey(square, gesture, direction)] = command ?: KeyboardCommand.TypeString(value)
         }
         return map
     }
@@ -199,16 +293,36 @@ object InteractionLookupEngine {
 
     fun lookup(description: InteractionDescription): KeyboardCommand? {
         val type = description.interaction.type ?: return null
-        val direction = description.interaction.direction
-        val key = LookupKey(description.squareName, type, direction)
+        return commandAt(description.squareName, type, description.interaction.direction)
+    }
+
+    /** What a gesture on a cell does right now, with the layers and the writing direction applied. */
+    fun commandAt(square: String, type: InteractionType, direction: CompassDirection?): KeyboardCommand? {
+        layoutVersion // read so that Compose callers are redrawn after a load
+        val key = LookupKey(square, type, direction)
 
         // 1. Hardcoded items (first priority, cannot be overridden)
-        val hardcoded = hardcodedTable[key]
+        val hardcoded = hardcodedTable[key.copy(direction = logicalDirection(square, direction))]
         if (hardcoded != null) return hardcoded
 
         // 2. Active layout (contains overrides + base layout)
-        synchronized(this) {
-            return activeLayoutTable[key]
+        val command = synchronized(this) { activeLayoutTable[key] }
+        val shift = shiftState
+        return when {
+            shift == ShiftState.OFF -> command
+            command is KeyboardCommand.TypeString -> KeyboardCommand.TypeString(command.text.uppercase(Locale.ROOT))
+            // Shift again locks it. Once locked there is nothing further to switch on.
+            command == KeyboardCommand.Shift -> if (shift == ShiftState.ONCE) KeyboardCommand.CapsLock else null
+            else -> command
+        }
+    }
+
+    private fun logicalDirection(square: String, direction: CompassDirection?): CompassDirection? {
+        if (!isRtl || square !in directionalSquares) return direction
+        return when (direction) {
+            CompassDirection.W -> CompassDirection.E
+            CompassDirection.E -> CompassDirection.W
+            else -> direction
         }
     }
 

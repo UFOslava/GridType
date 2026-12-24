@@ -32,6 +32,11 @@ android {
       shaders = false
     }
 
+    testOptions {
+      // Lets local tests construct plain Android classes such as ExtractedTextRequest
+      unitTests.isReturnDefaultValues = true
+    }
+
     packaging {
       resources {
         excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -76,6 +81,7 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.mockk)
+  testImplementation(libs.json) // Real org.json; the unit-test android.jar only has stubs
 
   // Instrumented tests: jUnit rules and runners
   androidTestImplementation(libs.androidx.test.core)

@@ -23,32 +23,146 @@
     - Supported values: "N", "NE", "E", "SE", "S", "SW", "W", "NW", or null.
   - "value": The text to be typed (up to 255 characters). Filtered with a Unicode safety filter.
 
+  - "command": Optional, used when "value" is empty. Runs a function instead of typing text:
+    - "shift": Capital for the next letter. Again: capitals until "unshift".
+    - "unshift": Back to small letters.
+    - "tab": Types a tab character.
+    - "combine": Merges the last two characters into one, e.g. "e" and "^" into "ê".
+
   Examples:
-  - Tap on square "12" types "a":
-    { "square": "12", "gesture": "tap", "direction": null, "value": "a" }
-  - S-drag on square "11" types "p":
-    { "square": "11", "gesture": "drag", "direction": "S", "value": "p" }
+  - Tap on square "10" types "a":
+    { "square": "10", "gesture": "tap", "direction": null, "value": "a" }
+  - S-drag on square "21" types "d":
+    { "square": "21", "gesture": "drag", "direction": "S", "value": "d" }
+
+  Placement:
+  - Copies the project owner's MessagEase layout, on the 3x3 input field (columns 1-3, rows 0-2):
+      a n i
+      h o r
+      t e s
+  - Capitals: "loop" on a tap letter, "drag_return" in the letter's own direction on a swipe letter.
 */
 {
   "name": "English",
   "mappings": [
-    {
-      "square": "11",
-      "gesture": "tap",
-      "direction": null,
-      "value": "k"
-    },
-    {
-      "square": "12",
-      "gesture": "tap",
-      "direction": null,
-      "value": "a"
-    },
-    {
-      "square": "22",
-      "gesture": "tap",
-      "direction": null,
-      "value": "b"
-    }
+    { "square": "10", "gesture": "tap", "direction": null, "value": "a" },
+    { "square": "10", "gesture": "loop", "direction": null, "value": "A" },
+    { "square": "10", "gesture": "drag", "direction": "NW", "command": "combine", "value": "" },
+    { "square": "10", "gesture": "drag", "direction": "N", "value": "ô" },
+    { "square": "10", "gesture": "drag_return", "direction": "N", "value": "Ô" },
+    { "square": "10", "gesture": "drag", "direction": "NE", "value": "â" },
+    { "square": "10", "gesture": "drag_return", "direction": "NE", "value": "Â" },
+    { "square": "10", "gesture": "drag", "direction": "E", "value": "-" },
+    { "square": "10", "gesture": "drag", "direction": "SE", "value": "v" },
+    { "square": "10", "gesture": "drag_return", "direction": "SE", "value": "V" },
+    { "square": "10", "gesture": "drag", "direction": "S", "value": "•" },
+    { "square": "10", "gesture": "drag", "direction": "SW", "value": "$" },
+    { "square": "10", "gesture": "drag", "direction": "W", "value": "ä" },
+    { "square": "10", "gesture": "drag_return", "direction": "W", "value": "Ä" },
+
+    { "square": "20", "gesture": "tap", "direction": null, "value": "n" },
+    { "square": "20", "gesture": "loop", "direction": null, "value": "N" },
+    { "square": "20", "gesture": "drag", "direction": "N", "value": "^" },
+    { "square": "20", "gesture": "drag", "direction": "NE", "value": "´" },
+    { "square": "20", "gesture": "drag", "direction": "E", "value": "!" },
+    { "square": "20", "gesture": "drag", "direction": "SE", "value": "\\" },
+    { "square": "20", "gesture": "drag", "direction": "S", "value": "l" },
+    { "square": "20", "gesture": "drag_return", "direction": "S", "value": "L" },
+    { "square": "20", "gesture": "drag", "direction": "SW", "value": "/" },
+    { "square": "20", "gesture": "drag", "direction": "W", "value": "+" },
+    { "square": "20", "gesture": "drag", "direction": "NW", "value": "`" },
+
+    { "square": "30", "gesture": "tap", "direction": null, "value": "i" },
+    { "square": "30", "gesture": "loop", "direction": null, "value": "I" },
+    { "square": "30", "gesture": "drag", "direction": "E", "value": "î" },
+    { "square": "30", "gesture": "drag_return", "direction": "E", "value": "Î" },
+    { "square": "30", "gesture": "drag", "direction": "SE", "value": "€" },
+    { "square": "30", "gesture": "drag", "direction": "S", "value": "=" },
+    { "square": "30", "gesture": "drag", "direction": "SW", "value": "x" },
+    { "square": "30", "gesture": "drag_return", "direction": "SW", "value": "X" },
+    { "square": "30", "gesture": "drag", "direction": "W", "value": "?" },
+    { "square": "30", "gesture": "drag", "direction": "NW", "value": "í" },
+    { "square": "30", "gesture": "drag_return", "direction": "NW", "value": "Í" },
+
+    { "square": "11", "gesture": "tap", "direction": null, "value": "h" },
+    { "square": "11", "gesture": "loop", "direction": null, "value": "H" },
+    { "square": "11", "gesture": "drag", "direction": "N", "value": "ç" },
+    { "square": "11", "gesture": "drag_return", "direction": "N", "value": "Ç" },
+    { "square": "11", "gesture": "drag", "direction": "NE", "value": "%" },
+    { "square": "11", "gesture": "drag", "direction": "E", "value": "k" },
+    { "square": "11", "gesture": "drag_return", "direction": "E", "value": "K" },
+    { "square": "11", "gesture": "drag", "direction": "SE", "value": "_" },
+    { "square": "11", "gesture": "drag", "direction": "S", "value": "ø" },
+    { "square": "11", "gesture": "drag_return", "direction": "S", "value": "Ø" },
+    { "square": "11", "gesture": "drag", "direction": "SW", "value": "[" },
+    { "square": "11", "gesture": "drag", "direction": "W", "value": "(" },
+    { "square": "11", "gesture": "drag", "direction": "NW", "value": "{" },
+
+    { "square": "21", "gesture": "tap", "direction": null, "value": "o" },
+    { "square": "21", "gesture": "loop", "direction": null, "value": "O" },
+    { "square": "21", "gesture": "drag", "direction": "N", "value": "u" },
+    { "square": "21", "gesture": "drag_return", "direction": "N", "value": "U" },
+    { "square": "21", "gesture": "drag", "direction": "NE", "value": "p" },
+    { "square": "21", "gesture": "drag_return", "direction": "NE", "value": "P" },
+    { "square": "21", "gesture": "drag", "direction": "E", "value": "b" },
+    { "square": "21", "gesture": "drag_return", "direction": "E", "value": "B" },
+    { "square": "21", "gesture": "drag", "direction": "SE", "value": "j" },
+    { "square": "21", "gesture": "drag_return", "direction": "SE", "value": "J" },
+    { "square": "21", "gesture": "drag", "direction": "S", "value": "d" },
+    { "square": "21", "gesture": "drag_return", "direction": "S", "value": "D" },
+    { "square": "21", "gesture": "drag", "direction": "SW", "value": "g" },
+    { "square": "21", "gesture": "drag_return", "direction": "SW", "value": "G" },
+    { "square": "21", "gesture": "drag", "direction": "W", "value": "c" },
+    { "square": "21", "gesture": "drag_return", "direction": "W", "value": "C" },
+    { "square": "21", "gesture": "drag", "direction": "NW", "value": "q" },
+    { "square": "21", "gesture": "drag_return", "direction": "NW", "value": "Q" },
+
+    { "square": "31", "gesture": "tap", "direction": null, "value": "r" },
+    { "square": "31", "gesture": "loop", "direction": null, "value": "R" },
+    { "square": "31", "gesture": "drag", "direction": "N", "command": "shift", "value": "" },
+    { "square": "31", "gesture": "drag", "direction": "NE", "value": "}" },
+    { "square": "31", "gesture": "drag", "direction": "E", "value": ")" },
+    { "square": "31", "gesture": "drag", "direction": "SE", "value": "]" },
+    { "square": "31", "gesture": "drag", "direction": "S", "command": "unshift", "value": "" },
+    { "square": "31", "gesture": "drag", "direction": "SW", "value": "@" },
+    { "square": "31", "gesture": "drag", "direction": "W", "value": "m" },
+    { "square": "31", "gesture": "drag_return", "direction": "W", "value": "M" },
+    { "square": "31", "gesture": "drag", "direction": "NW", "value": "|" },
+
+    { "square": "12", "gesture": "tap", "direction": null, "value": "t" },
+    { "square": "12", "gesture": "loop", "direction": null, "value": "T" },
+    { "square": "12", "gesture": "drag", "direction": "N", "value": "¨" },
+    { "square": "12", "gesture": "drag", "direction": "NE", "value": "y" },
+    { "square": "12", "gesture": "drag_return", "direction": "NE", "value": "Y" },
+    { "square": "12", "gesture": "drag", "direction": "E", "value": "*" },
+    { "square": "12", "gesture": "drag", "direction": "SE", "command": "tab", "value": "" },
+    { "square": "12", "gesture": "drag", "direction": "S", "value": "ü" },
+    { "square": "12", "gesture": "drag_return", "direction": "S", "value": "Ü" },
+    { "square": "12", "gesture": "drag", "direction": "W", "value": "<" },
+    { "square": "12", "gesture": "drag", "direction": "NW", "value": "~" },
+
+    { "square": "22", "gesture": "tap", "direction": null, "value": "e" },
+    { "square": "22", "gesture": "loop", "direction": null, "value": "E" },
+    { "square": "22", "gesture": "drag", "direction": "N", "value": "w" },
+    { "square": "22", "gesture": "drag_return", "direction": "N", "value": "W" },
+    { "square": "22", "gesture": "drag", "direction": "NE", "value": "'" },
+    { "square": "22", "gesture": "drag", "direction": "E", "value": "z" },
+    { "square": "22", "gesture": "drag_return", "direction": "E", "value": "Z" },
+    { "square": "22", "gesture": "drag", "direction": "SE", "value": ":" },
+    { "square": "22", "gesture": "drag", "direction": "S", "value": "." },
+    { "square": "22", "gesture": "drag", "direction": "SW", "value": "," },
+    { "square": "22", "gesture": "drag", "direction": "W", "value": "é" },
+    { "square": "22", "gesture": "drag_return", "direction": "W", "value": "É" },
+    { "square": "22", "gesture": "drag", "direction": "NW", "value": "\"" },
+
+    { "square": "32", "gesture": "tap", "direction": null, "value": "s" },
+    { "square": "32", "gesture": "loop", "direction": null, "value": "S" },
+    { "square": "32", "gesture": "drag", "direction": "N", "value": "&" },
+    { "square": "32", "gesture": "drag", "direction": "NE", "value": "°" },
+    { "square": "32", "gesture": "drag", "direction": "E", "value": ">" },
+    { "square": "32", "gesture": "drag", "direction": "SW", "value": ";" },
+    { "square": "32", "gesture": "drag", "direction": "W", "value": "#" },
+    { "square": "32", "gesture": "drag", "direction": "NW", "value": "f" },
+    { "square": "32", "gesture": "drag_return", "direction": "NW", "value": "F" }
   ]
 }
