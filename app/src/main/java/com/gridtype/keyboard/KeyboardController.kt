@@ -1,5 +1,6 @@
 package com.gridtype.keyboard
 
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
@@ -11,6 +12,30 @@ import android.view.inputmethod.InputConnection
  *   keyboard read its text, as in terminals.
  */
 class KeyboardController(private val sendKey: (Int, Int) -> Unit = { _, _ -> }) {
+
+    /**
+     * Whether the next letter should be a capital. The text field decides: it says in [inputType]
+     * whether it wants capitals per sentence, word or character, or not at all.
+     */
+    fun shouldCapitalize(inputType: Int, inputConnection: InputConnection?): Boolean {
+        if (inputConnection == null || !allowsAutoCapitals(inputType)) return false
+        val wantedModes = inputType and CAP_FLAGS
+        return wantedModes != 0 && inputConnection.getCursorCapsMode(wantedModes) != 0
+    }
+
+    /** Addresses and passwords never get automatic capitals, even if the app asks for them by mistake. */
+    private fun allowsAutoCapitals(inputType: Int): Boolean {
+        if (inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
+        return when (inputType and InputType.TYPE_MASK_VARIATION) {
+            InputType.TYPE_TEXT_VARIATION_URI,
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> false
+            else -> true
+        }
+    }
 
     fun handleKeyPress(key: String, inputConnection: InputConnection?) {
         if (key.isNotEmpty()) {
@@ -145,6 +170,9 @@ class KeyboardController(private val sendKey: (Int, Int) -> Unit = { _, _ -> }) 
     }
 
     private companion object {
+        const val CAP_FLAGS = InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+            InputType.TYPE_TEXT_FLAG_CAP_WORDS or
+            InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
         const val WORD_CONTEXT = 256
         const val MAX_COMMIT = 50_000 // one call to the app can carry about 1 MB
         const val CTRL = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
