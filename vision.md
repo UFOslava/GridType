@@ -71,6 +71,10 @@ The same three layers apply inside every mode.
   tools to build their own.
 - **Open:** how the user switches modes. MessagEase's method was not guessed by anyone we
   asked. Try several approaches and test them on people.
+  First try, in the app now: tapping the globe cell switches to numbers and back. The cell
+  says `123` or `abc`, whichever the tap leads to.
+- **Default numbers mode** (`assets/modes/numbers.json`): 1 2 3 on the top row, every symbol
+  where it is among the English letters, and `0` on the left two thirds of the space bar.
 
 ## Orientation and landscape
 
@@ -92,7 +96,7 @@ What a cell+gesture produces. Any of:
   picker) as separate actions. Clipboard history is not shown in private mode, and clips
   that Android marks as sensitive are masked.
   First placement, to be tried out: on the globe cell, swipe *up* = copy · up-and-return = cut ·
-  swipe *down* = paste last · down-and-return = show clipboard.
+  swipe *down* = paste last · down-and-return = show clipboard · loop = select all.
 - **Remove current word** — a supercharged backspace that deletes the whole word around the
   cursor, next to the plain "delete word back".
 - **Default backspace cell gestures** (logical directions, see below):
@@ -157,11 +161,12 @@ Playful feedback, never required for typing:
 
 ## Languages
 
-- The globe control cell (left column, 2nd row; `01`) shows a globe. Its long press
+- The globe control cell (left column, 2nd row; `01`) shows a small globe on its right side,
+  next to the `123` / `abc` label. A swipe toward it, or a long press anywhere on the cell,
   temporarily replaces the 3×3 with a picker: one row per language (3 languages → 3 rows),
   names spelled out, each row drawn in **that language's own color scheme**. Choose by
   tapping a row, or by holding the globe, sliding onto a row and releasing.
-  **Open:** long press vs drag E (drag-and-return E currently cycles layouts).
+  **Open:** whether to keep both ways (drag-and-return E currently cycles layouts).
 - The picker's language order is fixed (set in settings) and identical from every language,
   so the hand learns positions; it never reorders by recent use.
 - Adding/removing languages lives in the language settings, not on the keyboard.
@@ -204,7 +209,7 @@ The emoji drawer (prefab library) works well. Keep it.
 
 - Mode switching gesture/UX.
 - Where the default "go to custom mode 1" action lives.
-- Globe: long press vs drag E.
+- Globe: whether both long press and drag E stay.
 - Landscape side-panel contents.
 - Which control cells become customizable.
 - Direction marks (RLM/LRM) in the filter.

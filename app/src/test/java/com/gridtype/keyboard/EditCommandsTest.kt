@@ -150,6 +150,8 @@ class EditCommandsTest {
         verify { field.connection.performContextMenuAction(android.R.id.copy) }
         controller.handleEdit(KeyboardCommand.Cut, field.connection)
         verify { field.connection.performContextMenuAction(android.R.id.cut) }
+        controller.handleEdit(KeyboardCommand.SelectAll, field.connection)
+        verify { field.connection.performContextMenuAction(android.R.id.selectAll) }
     }
 
     @Test
