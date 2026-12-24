@@ -72,10 +72,15 @@ class EnglishLayoutTest {
         for (square in inputField) {
             assertEquals(typed(square, InteractionType.TAP)?.uppercase(), typed(square, InteractionType.LOOP))
             for (direction in CompassDirection.entries) {
-                val letter = typed(square, InteractionType.DRAG, direction)?.takeIf { it.single().isLetter() }
-                assertEquals(letter?.uppercase(), typed(square, InteractionType.DRAG_RETURN, direction))
+                val letter = typed(square, InteractionType.DRAG, direction)?.takeIf { it.single().isLetter() } ?: continue
+                assertEquals(letter.uppercase(), typed(square, InteractionType.DRAG_RETURN, direction))
             }
         }
+    }
+
+    @Test
+    fun dotDragReturn_typesThreeDots() {
+        assertEquals("...", typed("22", InteractionType.DRAG_RETURN, CompassDirection.S))
     }
 
     private fun drag(square: String, direction: CompassDirection) =
