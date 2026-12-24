@@ -51,6 +51,7 @@ class InteractionLookupEngineTest {
         assertEquals(KeyboardCommand.Cut, dragReturn("01", CompassDirection.N))
         assertEquals(KeyboardCommand.PasteLast, drag("01", CompassDirection.S))
         assertEquals(KeyboardCommand.ShowClipboard, dragReturn("01", CompassDirection.S))
+        assertEquals(KeyboardCommand.SelectAll, engine.commandAt("01", InteractionType.LOOP, null))
     }
 
     @Test

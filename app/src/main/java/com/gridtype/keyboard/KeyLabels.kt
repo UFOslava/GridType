@@ -61,6 +61,9 @@ fun keyLabelFor(command: KeyboardCommand?, type: InteractionType, direction: Com
     KeyboardCommand.Unshift -> KeyLabel(LabelKind.COMMAND, icon = KeyIcons.Unshift)
     KeyboardCommand.Tab -> KeyLabel(LabelKind.COMMAND, icon = KeyIcons.Tab)
     KeyboardCommand.Combine -> KeyLabel(LabelKind.COMMAND, text = "C") // As on MessagEase
+    is KeyboardCommand.SwitchMode ->
+        KeyLabel(LabelKind.CONTROL, text = if (command.mode == KeyboardMode.NUMBERS) "123" else "abc")
+    KeyboardCommand.OpenLanguagePicker -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Globe)
     KeyboardCommand.IncrementHeight -> KeyLabel(LabelKind.CONTROL, text = "h+")
     KeyboardCommand.DecrementHeight -> KeyLabel(LabelKind.CONTROL, text = "h−")
     else -> null
@@ -159,7 +162,9 @@ fun KeyCell(
     palette: KeyPalette = DefaultKeyPalette,
     commandAt: (InteractionType, CompassDirection?) -> KeyboardCommand?
 ) {
-    val isInputField = square[0] != '0' && square[1] != '3'
+    val tapLabel = keyLabelFor(commandAt(InteractionType.TAP, null), InteractionType.TAP)
+    val isInputField = square[0] != '0' && square[1] != '3' ||
+        tapLabel?.kind == LabelKind.TAP_LETTER // The 0 of the numbers mode, on the space bar
     val cellColor = when {
         isPressed -> palette.pressedCell
         isInputField -> palette.inputCell
@@ -173,9 +178,10 @@ fun KeyCell(
         // Sized from the key, not from the system font scale, so labels never outgrow it
         val keySize = minOf(maxWidth, maxHeight)
         Box(modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 2.dp)) {
-            val tapLabel = keyLabelFor(commandAt(InteractionType.TAP, null), InteractionType.TAP)
-                ?: if (square == GLOBE_SQUARE) KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Globe) else null
-            tapLabel?.let { LabelView(it, keySize * 0.42f, Alignment.Center, palette) }
+            tapLabel?.let {
+                val size = if (it.kind == LabelKind.CONTROL && it.icon == null) keySize * 0.24f else keySize * 0.42f
+                LabelView(it, size, Alignment.Center, palette)
+            }
 
             for ((direction, alignment) in swipeSlots) {
                 val label = keyLabelFor(commandAt(InteractionType.DRAG, direction), InteractionType.DRAG, direction)
@@ -186,8 +192,6 @@ fun KeyCell(
         }
     }
 }
-
-private const val GLOBE_SQUARE = "01"
 
 @Composable
 private fun BoxScope.LabelView(label: KeyLabel, size: Dp, alignment: Alignment, palette: KeyPalette) {

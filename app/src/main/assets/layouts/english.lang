@@ -150,6 +150,7 @@
     { "square": "22", "gesture": "drag_return", "direction": "E", "value": "Z" },
     { "square": "22", "gesture": "drag", "direction": "SE", "value": ":" },
     { "square": "22", "gesture": "drag", "direction": "S", "value": "." },
+    { "square": "22", "gesture": "drag_return", "direction": "S", "value": "..." },
     { "square": "22", "gesture": "drag", "direction": "SW", "value": "," },
     { "square": "22", "gesture": "drag", "direction": "W", "value": "é" },
     { "square": "22", "gesture": "drag_return", "direction": "W", "value": "É" },
