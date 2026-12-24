@@ -24,6 +24,8 @@ These are set in stone. Everything else is open to experiment.
    enter, space, cursor, …). They are far more locked down than the input field.
 4. **The gestures.** Input is a cell plus a gesture: tap, long press, drag (8 compass
    directions), drag-and-return, bolt, loop.
+   Direction and distance are measured from where the finger lands, not from cell borders: a swipe
+   of about a third of a cell counts, wherever in the cell it starts.
 5. **Discoverability is a requirement.** If a friend can't figure out a function without
    being told, the design is wrong — even if MessagEase did it that way.
 

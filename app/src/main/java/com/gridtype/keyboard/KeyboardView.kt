@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Face
@@ -25,12 +24,15 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
@@ -54,6 +56,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
+
+/** A finger on the grid. */
+private class GridTouch(val tracker: TouchTracker, val dismissesPanel: Boolean) {
+    var longPressJob: Job? = null
+}
 
 @Composable
 fun KeyboardView(
@@ -405,177 +412,112 @@ fun KeyboardView(
                                 sideRoom[1] = grid.findRootCoordinates().size.width - left - grid.size.width
                             }
                             .pointerInput(currentHeight, keyboardAspectRatio) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val down = awaitFirstDown()
-                                        val W = size.width
-                                        val H = size.height
-                                        val colWidth = W / 4f
-                                        val rowHeight = H / 4f
+                                val cellWidth = size.width / 4f
+                                val cellHeight = size.height / 4f
+                                val touches = TouchQueue<GridTouch>()
 
-                                        val startX = kotlin.math.floor(down.position.x / colWidth).toInt().coerceIn(0, 3)
-                                        val startY = kotlin.math.floor(down.position.y / rowHeight).toInt().coerceIn(0, 3)
-                                        val squareName = "$startX$startY"
+                                fun start(change: PointerInputChange) {
+                                    // Typing on means the fingers already down aren't long presses
+                                    touches.all.forEach { it.longPressJob?.cancel() }
 
-                                        activeSquare = squareName
-                                        // A touch outside an open panel only dismisses it
-                                        val dismissesPanel = openPanel != null
-                                        var cancelled = false
-                                        var isSwipe = false
-                                        var longPressTriggered = false
-                                        val dwells = mutableListOf<DwellTrack>()
-                                        dwells.add(DwellTrack("C", down.uptimeMillis))
-
-                                        // Pre-populate with empty to show active start
-                                        lastInteraction = InteractionDescription(
-                                            squareName = squareName,
-                                            rawInteraction = emptyList(),
-                                            interaction = Interaction(null, null),
-                                            timings = dwells.toList()
+                                    val tracker = TouchTracker(
+                                        downX = change.position.x,
+                                        downY = change.position.y,
+                                        downTime = change.uptimeMillis,
+                                        grid = GridMetrics(
+                                            cellWidth, cellHeight, sideRoom[0], sideRoom[1], viewConfiguration.touchSlop
                                         )
+                                    )
+                                    // A touch outside an open panel only dismisses it
+                                    val touch = GridTouch(tracker, dismissesPanel = openPanel != null)
+                                    touches.add(change.id.value, touch)
+                                    activeSquare = tracker.squareName
+                                    lastInteraction = tracker.preview()
 
-                                        val longPressJob = coroutineScope.launch {
-                                            delay(longPressDelay.toLong())
-                                            if (!isSwipe && !dismissesPanel) {
-                                                longPressTriggered = true
-                                                vibrateDot()
-                                                val (raw, inter) = resolveInteraction(
-                                                    dwells = dwells,
-                                                    longPressTriggered = true,
-                                                    isSwipe = false,
-                                                    touchReleased = false,
-                                                    currentTimeMs = android.os.SystemClock.uptimeMillis()
-                                                )
-                                                val desc = InteractionDescription(
-                                                    squareName = squareName,
-                                                    rawInteraction = raw,
-                                                    interaction = inter,
-                                                    timings = dwells.toList()
-                                                )
-                                                lastInteraction = desc
-                                                val command = InteractionLookupEngine.lookup(desc)
-                                                if (command != null) {
-                                                    executeKeyboardCommand(command)
+                                    if (touch.dismissesPanel) return
+                                    touch.longPressJob = coroutineScope.launch {
+                                        delay(longPressDelay.toLong())
+                                        if (tracker.canLongPress) {
+                                            vibrateDot()
+                                            val description = tracker.longPress()
+                                            lastInteraction = description
+                                            InteractionLookupEngine.lookup(description)?.let { executeKeyboardCommand(it) }
+                                        }
+                                    }
+                                }
+
+                                fun move(change: PointerInputChange, touch: GridTouch) {
+                                    val tracker = touch.tracker
+                                    val position = change.position
+
+                                    // Holding the globe and sliding onto a language, without lifting
+                                    if (tracker.isLongPress && openPanel == KeyboardPanel.LANGUAGES) {
+                                        val row = pickerRowAt(
+                                            position.x / size.width, position.y / size.height, pickerRows.size
+                                        )
+                                        if (row != hoveredPickerRow) {
+                                            hoveredPickerRow = row
+                                            if (row != null) vibrateDot()
+                                        }
+                                        return
+                                    }
+
+                                    if (tracker.moveTo(position.x, position.y, change.uptimeMillis)) vibrateDot()
+                                    if (!tracker.canLongPress) touch.longPressJob?.cancel()
+                                    if (change.pressed) {
+                                        val column = kotlin.math.floor(position.x / cellWidth).toInt()
+                                        val row = kotlin.math.floor(position.y / cellHeight).toInt()
+                                        activeSquare = "$column$row"
+                                        if (tracker.hasLeftCell) lastInteraction = tracker.preview()
+                                    }
+                                }
+
+                                fun finish(touch: GridTouch) {
+                                    touch.longPressJob?.cancel()
+                                    if (touch.dismissesPanel) {
+                                        lastInteraction = null
+                                        openPanel = null
+                                        return
+                                    }
+                                    val tracker = touch.tracker
+                                    val description = tracker.finish()
+                                    lastInteraction = description
+                                    if (tracker.isLongPress) {
+                                        hoveredPickerRow?.let { pickerRows.getOrNull(it) }?.let { selectLanguage(it) }
+                                        return
+                                    }
+                                    if (!tracker.hasLeftCell) vibrateDot() // Leaving the cell has already buzzed
+                                    InteractionLookupEngine.lookup(description)?.let { executeKeyboardCommand(it) }
+                                }
+
+                                try {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            for (change in awaitPointerEvent().changes) {
+                                                if (change.changedToDown()) {
+                                                    start(change)
+                                                    continue
                                                 }
-                                            }
-                                        }
-
-                                        var pointer = down
-                                        while (pointer.pressed) {
-                                            val event = awaitPointerEvent()
-                                            val drag = event.changes.firstOrNull { it.id == pointer.id }
-                                            if (drag == null || !drag.pressed) {
-                                                // Compose reports a touch the system took away (e.g. for its
-                                                // own navigation gesture) as an already consumed release
-                                                cancelled = drag == null || drag.isConsumed
-                                                break
-                                            }
-                                            pointer = drag
-
-                                            val curX = kotlin.math.floor(drag.position.x / colWidth).toInt()
-                                            val curY = kotlin.math.floor(drag.position.y / rowHeight).toInt()
-                                            val hoverSquare = "$curX$curY"
-                                            activeSquare = hoverSquare
-
-                                            // Holding the globe and sliding onto a language, without lifting
-                                            if (longPressTriggered && openPanel == KeyboardPanel.LANGUAGES) {
-                                                val row = pickerRowAt(drag.position.x / W, drag.position.y / H, pickerRows.size)
-                                                if (row != hoveredPickerRow) {
-                                                    hoveredPickerRow = row
-                                                    if (row != null) vibrateDot()
+                                                val id = change.id.value
+                                                val touch = touches[id] ?: continue
+                                                if (!change.pressed && change.isConsumed) {
+                                                    // Compose reports a touch the system took away (e.g. for its
+                                                    // own navigation gesture) as an already consumed release
+                                                    touches.drop(id)
+                                                    touch.longPressJob?.cancel()
+                                                    lastInteraction = null
+                                                    hoveredPickerRow = null
+                                                } else {
+                                                    move(change, touch)
+                                                    if (!change.pressed) touches.release(id).forEach { finish(it) }
                                                 }
-                                                continue
-                                            }
-
-                                            val sector = sectorFor(
-                                                downX = down.position.x,
-                                                x = drag.position.x,
-                                                y = drag.position.y,
-                                                startCol = startX,
-                                                startRow = startY,
-                                                cellWidth = colWidth,
-                                                cellHeight = rowHeight,
-                                                roomLeft = sideRoom[0],
-                                                roomRight = sideRoom[1],
-                                                touchSlop = viewConfiguration.touchSlop
-                                            )
-
-                                            if (sector != "C") {
-                                                longPressJob.cancel()
-                                                isSwipe = true
-                                            }
-
-                                            val lastDwell = dwells.lastOrNull()
-                                            if (lastDwell != null && lastDwell.sector != sector) {
-                                                lastDwell.exitTime = drag.uptimeMillis
-                                                dwells.add(DwellTrack(sector, drag.uptimeMillis))
-                                                vibrateDot()
-                                            }
-
-                                            if (isSwipe) {
-                                                val (raw, inter) = resolveInteraction(
-                                                    dwells = dwells,
-                                                    longPressTriggered = false,
-                                                    isSwipe = true,
-                                                    touchReleased = false,
-                                                    currentTimeMs = drag.uptimeMillis
-                                                )
-                                                lastInteraction = InteractionDescription(
-                                                    squareName = squareName,
-                                                    rawInteraction = raw,
-                                                    interaction = inter,
-                                                    timings = dwells.toList()
-                                                )
-                                            }
-                                        }
-
-                                        // Touch up
-                                        longPressJob.cancel()
-                                        activeSquare = null
-
-                                        if (cancelled) {
-                                            lastInteraction = null
-                                            hoveredPickerRow = null
-                                            continue
-                                        }
-                                        if (dismissesPanel) {
-                                            lastInteraction = null
-                                            openPanel = null
-                                            continue
-                                        }
-                                        hoveredPickerRow?.let { row ->
-                                            pickerRows.getOrNull(row)?.let { selectLanguage(it) }
-                                        }
-
-                                        val lastDwell = dwells.lastOrNull()
-                                        if (lastDwell != null) {
-                                            lastDwell.exitTime = pointer.uptimeMillis
-                                        }
-
-                                        val (raw, inter) = resolveInteraction(
-                                            dwells = dwells,
-                                            longPressTriggered = longPressTriggered,
-                                            isSwipe = isSwipe,
-                                            touchReleased = true,
-                                            currentTimeMs = pointer.uptimeMillis
-                                        )
-                                        val desc = InteractionDescription(
-                                            squareName = squareName,
-                                            rawInteraction = raw,
-                                            interaction = inter,
-                                            timings = dwells.toList()
-                                        )
-                                        lastInteraction = desc
-                                        if (!longPressTriggered) {
-                                            if (inter.type == InteractionType.TAP) {
-                                                vibrateDot()
-                                            }
-                                            val command = InteractionLookupEngine.lookup(desc)
-                                            if (command != null) {
-                                                executeKeyboardCommand(command)
+                                                if (touches.all.isEmpty()) activeSquare = null
                                             }
                                         }
                                     }
+                                } finally {
+                                    touches.all.forEach { it.longPressJob?.cancel() }
+                                    activeSquare = null
                                 }
                             }
                     ) {
