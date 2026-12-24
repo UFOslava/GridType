@@ -86,6 +86,15 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
         }
     }
 
+    /**
+     * Runs after every edit rather than only in [onUpdateSelection], which arrives a moment later:
+     * someone typing fast would get the next letter in the wrong case.
+     */
+    private fun updateAutoCapitalize() {
+        val inputType = currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL
+        InteractionLookupEngine.setAutoCapitalize(controller.shouldCapitalize(inputType, currentInputConnection))
+    }
+
     override fun onCreateInputView(): View {
         window?.window?.decorView?.let { decorView ->
             decorView.setViewTreeLifecycleOwner(this)
@@ -105,6 +114,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
                 KeyboardView(
                     onKeyClick = { text ->
                         controller.handleKeyPress(text, currentInputConnection)
+                        updateAutoCapitalize()
                     },
                     onSettingsClick = {
                         val intent = android.content.Intent(this, MainActivity::class.java).apply {
@@ -122,9 +132,11 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
                             isRtl = InteractionLookupEngine.isRtl,
                             clipText = { currentClip()?.text }
                         )
+                        updateAutoCapitalize()
                     },
                     onPasteClip = { text ->
                         controller.handleKeyPress(text, currentInputConnection)
+                        updateAutoCapitalize()
                     },
                     clips = clips,
                     isPrivateField = isPrivateField,
@@ -144,8 +156,21 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         isPrivateField = info != null && isPrivate(info.inputType, info.imeOptions)
-        if (!restarting) inputSession++
+        if (!restarting) {
+            inputSession++
+            InteractionLookupEngine.shiftState = ShiftState.OFF
+        }
+        updateAutoCapitalize()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+    }
+
+    /** The cursor moved, or the app changed the text itself, as a chat does after sending a message. */
+    override fun onUpdateSelection(
+        oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int,
+        candidatesStart: Int, candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (isInputViewShown) updateAutoCapitalize()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
