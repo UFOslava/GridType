@@ -3,9 +3,12 @@ package com.gridtype.keyboard
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 
 sealed interface KeyboardCommand {
     data class TypeString(val text: String) : KeyboardCommand {
@@ -22,6 +25,9 @@ sealed interface KeyboardCommand {
     object CycleLayout : KeyboardCommand
     object OpenLanguagePicker : KeyboardCommand
     object ShowClipboard : KeyboardCommand
+    object Shift : KeyboardCommand
+    object CapsLock : KeyboardCommand
+    object Unshift : KeyboardCommand
 
     // Edits to the focused text field, carried out by KeyboardController.
     // "Back" and "forward" follow the writing direction: back is left in English, right in Hebrew.
@@ -36,6 +42,9 @@ sealed interface KeyboardCommand {
     object Copy : Edit
     object Cut : Edit
     object PasteLast : Edit
+    object Tab : Edit
+    /** Merges the two characters before the cursor into one: e then ^ becomes ê. */
+    object Combine : Edit
 }
 
 data class LookupKey(
@@ -44,7 +53,27 @@ data class LookupKey(
     val direction: CompassDirection?
 )
 
+/** Capitals for the next letter only, or until switched off. */
+enum class ShiftState { OFF, ONCE, LOCKED }
+
 object InteractionLookupEngine {
+    /** Commands a layout file can put on a gesture, by the name used in its "command" field. */
+    private val layoutCommands = mapOf(
+        "shift" to KeyboardCommand.Shift,
+        "unshift" to KeyboardCommand.Unshift,
+        "tab" to KeyboardCommand.Tab,
+        "combine" to KeyboardCommand.Combine
+    )
+
+    /** Compose state, so that the key labels switch between small and capital letters. */
+    var shiftState by mutableStateOf(ShiftState.OFF)
+        internal set
+
+    /** Call after typing [text]: a single-letter shift ends with the first letter. */
+    fun onTextTyped(text: String) {
+        if (shiftState == ShiftState.ONCE && text.any { it.isLetter() }) shiftState = ShiftState.OFF
+    }
+
     private val hardcodedTable = mutableMapOf<LookupKey, KeyboardCommand>()
     private val activeLayoutTable = mutableMapOf<LookupKey, KeyboardCommand>()
 
@@ -157,6 +186,7 @@ object InteractionLookupEngine {
                 baseDirection,
                 activeLayoutTable.values.filterIsInstance<KeyboardCommand.TypeString>().map { it.cleanText }
             )
+            shiftState = ShiftState.OFF
             layoutVersion++
         }
     }
@@ -198,19 +228,7 @@ object InteractionLookupEngine {
             val jsonObject = JSONObject(jsonString)
             baseDirection = jsonObject.optString("writingDirection").ifEmpty { null }
             val mappingsArray = jsonObject.getJSONArray("mappings")
-            for (i in 0 until mappingsArray.length()) {
-                val mapObj = mappingsArray.getJSONObject(i)
-                val square = mapObj.getString("square")
-                val gestureStr = mapObj.getString("gesture")
-                val directionStr = if (mapObj.isNull("direction")) null else mapObj.getString("direction")
-                val value = mapObj.getString("value")
-
-                val gesture = parseGestureType(gestureStr) ?: continue
-                val direction = parseCompassDirection(directionStr)
-                val filteredValue = sanitizeInputText(value).take(255)
-
-                map[LookupKey(square, gesture, direction)] = KeyboardCommand.TypeString(filteredValue)
-            }
+            map.putAll(parseMappings(mappingsArray))
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -225,21 +243,25 @@ object InteractionLookupEngine {
             jsonString = jsonString.replace(Regex("(?s)/\\*.*?\\*/|//.*?\r?\n"), "")
             val jsonObject = JSONObject(jsonString)
             val overridesArray = jsonObject.getJSONArray("overrides")
-            for (i in 0 until overridesArray.length()) {
-                val mapObj = overridesArray.getJSONObject(i)
-                val square = mapObj.getString("square")
-                val gestureStr = mapObj.getString("gesture")
-                val directionStr = if (mapObj.isNull("direction")) null else mapObj.getString("direction")
-                val value = mapObj.getString("value")
-
-                val gesture = parseGestureType(gestureStr) ?: continue
-                val direction = parseCompassDirection(directionStr)
-                val filteredValue = sanitizeInputText(value).take(255)
-
-                map[LookupKey(square, gesture, direction)] = KeyboardCommand.TypeString(filteredValue)
-            }
+            map.putAll(parseMappings(overridesArray))
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+        return map
+    }
+
+    private fun parseMappings(mappings: JSONArray): Map<LookupKey, KeyboardCommand> {
+        val map = mutableMapOf<LookupKey, KeyboardCommand>()
+        for (i in 0 until mappings.length()) {
+            val mapObj = mappings.getJSONObject(i)
+            val square = mapObj.getString("square")
+            val gesture = parseGestureType(mapObj.getString("gesture")) ?: continue
+            val direction = parseCompassDirection(if (mapObj.isNull("direction")) null else mapObj.getString("direction"))
+            val value = sanitizeInputText(mapObj.getString("value")).take(255)
+
+            // Text wins, so typing a value over a command in the layout editor replaces the command
+            val command = if (value.isEmpty()) layoutCommands[mapObj.optString("command")] else null
+            map[LookupKey(square, gesture, direction)] = command ?: KeyboardCommand.TypeString(value)
         }
         return map
     }
@@ -284,8 +306,14 @@ object InteractionLookupEngine {
         if (hardcoded != null) return hardcoded
 
         // 2. Active layout (contains overrides + base layout)
-        synchronized(this) {
-            return activeLayoutTable[key]
+        val command = synchronized(this) { activeLayoutTable[key] }
+        val shift = shiftState
+        return when {
+            shift == ShiftState.OFF -> command
+            command is KeyboardCommand.TypeString -> KeyboardCommand.TypeString(command.text.uppercase(Locale.ROOT))
+            // Shift again locks it. Once locked there is nothing further to switch on.
+            command == KeyboardCommand.Shift -> if (shift == ShiftState.ONCE) KeyboardCommand.CapsLock else null
+            else -> command
         }
     }
 

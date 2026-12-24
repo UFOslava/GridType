@@ -40,6 +40,8 @@ class KeyboardController(private val sendKey: (Int, Int) -> Unit = { _, _ -> }) 
             KeyboardCommand.Copy -> inputConnection.performContextMenuAction(android.R.id.copy)
             KeyboardCommand.Cut -> inputConnection.performContextMenuAction(android.R.id.cut)
             KeyboardCommand.PasteLast -> paste(clipText(), inputConnection)
+            KeyboardCommand.Tab -> inputConnection.commitText("\t", 1)
+            KeyboardCommand.Combine -> combineLastTwo(inputConnection)
         }
     }
 
@@ -115,6 +117,16 @@ class KeyboardController(private val sendKey: (Int, Int) -> Unit = { _, _ -> }) 
         if (target >= 0 && (start != end || target != start)) {
             inputConnection.setSelection(target, target)
         }
+    }
+
+    private fun combineLastTwo(inputConnection: InputConnection) {
+        if (!inputConnection.getSelectedText(0).isNullOrEmpty()) return
+        val pair = inputConnection.getTextBeforeCursor(2, 0)?.toString() ?: return
+        val combined = combineCharacters(pair) ?: return
+        inputConnection.beginBatchEdit()
+        inputConnection.deleteSurroundingText(pair.length, 0)
+        inputConnection.commitText(combined, 1)
+        inputConnection.endBatchEdit()
     }
 
     /** Types [text]. Anything else on the clipboard, and very long text, goes through the app's own paste. */

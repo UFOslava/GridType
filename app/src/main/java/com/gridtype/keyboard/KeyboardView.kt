@@ -106,6 +106,7 @@ fun KeyboardView(
     LaunchedEffect(inputSession) {
         openPanel = null
         hoveredPickerRow = null
+        InteractionLookupEngine.shiftState = ShiftState.OFF
     }
     var keyboardHeight by remember(heightPrefKey) {
         val saved = sharedPrefs.getFloat(heightPrefKey, 240f)
@@ -176,6 +177,7 @@ fun KeyboardView(
             is KeyboardCommand.TypeString -> {
                 if (command.cleanText.isNotEmpty()) {
                     onKeyClick(command.cleanText)
+                    InteractionLookupEngine.onTextTyped(command.cleanText)
                 }
             }
             KeyboardCommand.CarriageReturn -> onKeyClick("\n")
@@ -189,6 +191,9 @@ fun KeyboardView(
                 openPanel = KeyboardPanel.LANGUAGES
             }
             KeyboardCommand.ShowClipboard -> openPanel = KeyboardPanel.CLIPBOARD
+            KeyboardCommand.Shift -> InteractionLookupEngine.shiftState = ShiftState.ONCE
+            KeyboardCommand.CapsLock -> InteractionLookupEngine.shiftState = ShiftState.LOCKED
+            KeyboardCommand.Unshift -> InteractionLookupEngine.shiftState = ShiftState.OFF
             KeyboardCommand.CycleLayout -> {
                 val layoutsList = getLayoutsList(context)
                 val activeLayoutName = sharedPrefs.getString("active_layout", "English") ?: "English"

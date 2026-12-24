@@ -35,7 +35,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** What a key label stands for. Decides its color, and whether it is drawn as a chip. */
-enum class LabelKind { TAP_LETTER, SWIPE_LETTER, SYMBOL, MARK, TEXT_CHIP, CONTROL }
+enum class LabelKind { TAP_LETTER, SWIPE_LETTER, SYMBOL, MARK, TEXT_CHIP, CONTROL, COMMAND }
 
 /** One label on a key: either [text] or, for some control actions, an [icon]. */
 data class KeyLabel(val kind: LabelKind, val text: String = "", val icon: ImageVector? = null)
@@ -56,6 +56,11 @@ fun keyLabelFor(command: KeyboardCommand?, type: InteractionType, direction: Com
     KeyboardCommand.HideKeyboard -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Down)
     KeyboardCommand.DecrementHorizontalOffset -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Left)
     KeyboardCommand.IncrementHorizontalOffset -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Right)
+    KeyboardCommand.Shift -> KeyLabel(LabelKind.COMMAND, icon = KeyIcons.Shift)
+    KeyboardCommand.CapsLock -> KeyLabel(LabelKind.COMMAND, icon = KeyIcons.CapsLock)
+    KeyboardCommand.Unshift -> KeyLabel(LabelKind.COMMAND, icon = KeyIcons.Unshift)
+    KeyboardCommand.Tab -> KeyLabel(LabelKind.COMMAND, icon = KeyIcons.Tab)
+    KeyboardCommand.Combine -> KeyLabel(LabelKind.COMMAND, text = "C") // As on MessagEase
     KeyboardCommand.IncrementHeight -> KeyLabel(LabelKind.CONTROL, text = "h+")
     KeyboardCommand.DecrementHeight -> KeyLabel(LabelKind.CONTROL, text = "h−")
     else -> null
@@ -110,6 +115,8 @@ class KeyPalette(hue: Float) {
     private val mark = oklch(0.78f, 0.13f, hue + 110f)
     private val chip = oklch(0.84f, 0.015f, hue)
     private val control = oklch(0.74f, 0.02f, hue)
+    private val command = oklch(0.88f, 0.08f, hue)
+    val commandChip = oklch(0.33f, 0.06f, hue)
 
     fun colorOf(kind: LabelKind): Color = when (kind) {
         LabelKind.TAP_LETTER -> tapLetter
@@ -118,6 +125,7 @@ class KeyPalette(hue: Float) {
         LabelKind.MARK -> mark
         LabelKind.TEXT_CHIP -> chip
         LabelKind.CONTROL -> control
+        LabelKind.COMMAND -> command
     }
 }
 
@@ -185,7 +193,15 @@ private const val GLOBE_SQUARE = "01"
 private fun BoxScope.LabelView(label: KeyLabel, size: Dp, alignment: Alignment, palette: KeyPalette) {
     val color = palette.colorOf(label.kind)
     if (label.icon != null) {
-        Icon(label.icon, contentDescription = null, tint = color, modifier = Modifier.align(alignment).size(size))
+        Icon(
+            label.icon,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier
+                .align(alignment)
+                .then(if (label.kind == LabelKind.COMMAND) Modifier.background(palette.commandChip, commandChipShape) else Modifier)
+                .size(size)
+        )
         return
     }
     val isChip = label.kind == LabelKind.TEXT_CHIP
@@ -203,9 +219,17 @@ private fun BoxScope.LabelView(label: KeyLabel, size: Dp, alignment: Alignment, 
         ),
         modifier = Modifier
             .align(alignment)
-            .then(if (isChip) Modifier.dashedOutline(color).padding(horizontal = 2.dp) else Modifier)
+            .then(
+                when (label.kind) {
+                    LabelKind.TEXT_CHIP -> Modifier.dashedOutline(color).padding(horizontal = 2.dp)
+                    LabelKind.COMMAND -> Modifier.background(palette.commandChip, commandChipShape).padding(horizontal = 3.dp)
+                    else -> Modifier
+                }
+            )
     )
 }
+
+private val commandChipShape = RoundedCornerShape(3.dp)
 
 private fun Modifier.dashedOutline(color: Color) = drawBehind {
     drawRoundRect(
@@ -226,6 +250,10 @@ internal object KeyIcons {
     val Down = icon("M5 9L12 16L19 9")
     val Left = icon("M15 5L8 12L15 19")
     val Right = icon("M9 5L16 12L9 19")
+    val Shift = icon("M4 16L12 7L20 16Z")
+    val CapsLock = icon("M4 14L12 5L20 14ZM4 19H20")
+    val Unshift = icon("M4 8L12 17L20 8Z")
+    val Tab = icon("M3 12H16M11 7L16 12L11 17M20 6V18")
     val Globe = icon(
         "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM3 12H21" +
             "M12 3C14.8 6 14.8 18 12 21M12 3C9.2 6 9.2 18 12 21"

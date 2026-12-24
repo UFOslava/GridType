@@ -48,14 +48,14 @@ class EnglishLayoutTest {
     @Test
     fun drags_matchMessagEase() {
         val expected = mapOf(
-            "10" to "··-v·$··",
+            "10" to "ôâ-v•\$ä·",
             "20" to "^´!\\l/+`",
-            "30" to "···€=x?·",
-            "11" to "·%k_·[({",
+            "30" to "··î€=x?í",
+            "11" to "ç%k_ø[({",
             "21" to "upbjdgcq",
             "31" to "·})]·@m|",
-            "12" to "·y*···<~",
-            "22" to "w'z:.,·\"",
+            "12" to "¨y*·ü·<~",
+            "22" to "w'z:.,é\"",
             "32" to "&°>··;#f",
         )
         assertEquals(expected, inputField.associateWith { drags(it) })
@@ -66,7 +66,7 @@ class EnglishLayoutTest {
         val lower = inputField.flatMap { square ->
             listOf(typed(square, InteractionType.TAP)) +
                 CompassDirection.entries.map { typed(square, InteractionType.DRAG, it) }
-        }.filterNotNull().filter { it.single().isLetter() }
+        }.filterNotNull().filter { it.single() in 'a'..'z' }
         assertEquals(('a'..'z').map { it.toString() }, lower.sorted())
 
         for (square in inputField) {
@@ -76,5 +76,34 @@ class EnglishLayoutTest {
                 assertEquals(letter?.uppercase(), typed(square, InteractionType.DRAG_RETURN, direction))
             }
         }
+    }
+
+    private fun drag(square: String, direction: CompassDirection) =
+        InteractionLookupEngine.commandAt(square, InteractionType.DRAG, direction)
+
+    @Test
+    fun commands_matchMessagEase() {
+        assertEquals(KeyboardCommand.Combine, drag("10", CompassDirection.NW))
+        assertEquals(KeyboardCommand.Tab, drag("12", CompassDirection.SE))
+        assertEquals(KeyboardCommand.Shift, drag("31", CompassDirection.N))
+        assertEquals(KeyboardCommand.Unshift, drag("31", CompassDirection.S))
+    }
+
+    @Test
+    fun shift_capitalizesOneLetter_andLocksWhenRepeated() {
+        InteractionLookupEngine.shiftState = ShiftState.ONCE
+        assertEquals("A", typed("10", InteractionType.TAP))
+        assertEquals("É", typed("22", InteractionType.DRAG, CompassDirection.W))
+        assertEquals("?", typed("30", InteractionType.DRAG, CompassDirection.W))
+        assertEquals(KeyboardCommand.CapsLock, drag("31", CompassDirection.N))
+
+        InteractionLookupEngine.onTextTyped(" ")
+        assertEquals(ShiftState.ONCE, InteractionLookupEngine.shiftState)
+        InteractionLookupEngine.onTextTyped("A")
+        assertEquals("a", typed("10", InteractionType.TAP))
+
+        InteractionLookupEngine.shiftState = ShiftState.LOCKED
+        InteractionLookupEngine.onTextTyped("A")
+        assertEquals("A", typed("10", InteractionType.TAP))
     }
 }
