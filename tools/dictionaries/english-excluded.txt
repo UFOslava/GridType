@@ -1,0 +1,17 @@
+# Real but rare words that are nearly always a typo when typed on a phone
+cant
+hes
+yer
+wont
+
+# What is left of a common word when one swipe doesn't register, the most frequent kind of typo.
+# Left out where the full word is far more likely to be meant: yo(u), wo(u)ld, fro(m), te(l)l.
+yo wold fro tel ell ver hep nae ire anted aright ream reams ere hod sot hie fie singe rove ump gad
+ives coupe aught ute coo waked rive riving wees lind sic oder genera puled lear sou holing waling
+rote seep seeping rime sear eave cal pt rn cont bur sill lasses
+
+# What a common word turns into when a swipe registers as a tap or as the next direction, on the
+# English layout: jut (but), haj (had), vert (very).
+jut haj vert pp mt peen aery aster nong gar troth croup shpt foll poss hals riles dosh cree throe sloe
+pother jell bosh saith orison gall galls galled galling oust biro coon kiln kilned kilning drear
+gould bach monet jain nike bloch enos adar leos

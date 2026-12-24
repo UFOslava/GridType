@@ -118,6 +118,11 @@ object InteractionLookupEngine {
     var isRtl: Boolean = false
         internal set
 
+    /** The language file in use, without ".lang": "english". Names the word list for spell checking. */
+    @Volatile
+    var baseLanguage: String? = null
+        private set
+
     init {
         // 1. "00" tap hides the keyboard
         hardcodedTable[LookupKey("00", InteractionType.TAP, null)] = KeyboardCommand.HideKeyboard
@@ -183,6 +188,7 @@ object InteractionLookupEngine {
         synchronized(this) {
             activeLayoutTables.values.forEach { it.clear() }
             baseDirection = null
+            baseLanguage = null
 
             // Numbers start from a pad shared by all languages. Each language and user can change it.
             activeLayoutTables.getValue(KeyboardMode.NUMBERS).putAll(loadSharedNumbers(context))
@@ -274,6 +280,7 @@ object InteractionLookupEngine {
             }
             val jsonObject = JSONObject(stripComments(jsonString))
             baseDirection = jsonObject.optString("writingDirection").ifEmpty { null }
+            baseLanguage = filename.removeSuffix(".lang")
             return parseLayer(jsonObject, "mappings")
         } catch (e: Exception) {
             e.printStackTrace()
