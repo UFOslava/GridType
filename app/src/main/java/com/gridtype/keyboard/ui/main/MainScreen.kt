@@ -1,8 +1,10 @@
 package com.gridtype.keyboard.ui.main
 
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
+import android.widget.Toast
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -93,6 +95,7 @@ import com.gridtype.keyboard.InteractionLookupEngine
 import com.gridtype.keyboard.InteractionType
 import com.gridtype.keyboard.Preferences
 import com.gridtype.keyboard.Setup
+import com.gridtype.keyboard.TYPO_ALERT_PREF
 import com.gridtype.keyboard.getLayoutsList
 import com.gridtype.keyboard.saveLayoutsOrder
 import com.gridtype.keyboard.createNewLayout
@@ -264,6 +267,12 @@ fun PreferencesScreen(
     var showDebugInfo by remember {
         mutableStateOf(sharedPrefs.getBoolean("show_interaction_debug_info", true))
     }
+    var buzzOnTypos by remember { mutableStateOf(sharedPrefs.getBoolean(TYPO_ALERT_PREF, false)) }
+    val spellCheckLanguages = remember {
+        context.assets.list("dictionaries").orEmpty()
+            .filter { it.endsWith(".txt") }
+            .joinToString { it.removeSuffix(".txt").replaceFirstChar(Char::uppercase) }
+    }
     var longPressDelay by remember {
         val saved = sharedPrefs.getInt("long_press_delay", 670)
         val rounded = ((saved / 10f).roundToInt() * 10).coerceIn(10, 2000)
@@ -307,6 +316,31 @@ fun PreferencesScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
+
+            SettingsCategoryHeader(title = "Typing")
+
+            SettingsToggleItem(
+                title = "Buzz on typos",
+                subtitle = "Two pulses when a finished word isn't in the dictionary. Checked on this phone only. " +
+                    "Works in: $spellCheckLanguages",
+                checked = buzzOnTypos,
+                onCheckedChange = { newValue ->
+                    buzzOnTypos = newValue
+                    sharedPrefs.edit().putBoolean(TYPO_ALERT_PREF, newValue).apply()
+                }
+            )
+
+            SettingsListItem(
+                title = "Personal dictionary",
+                subtitle = "Add names and words that shouldn't buzz",
+                onClick = {
+                    try {
+                        context.startActivity(Intent(Settings.ACTION_USER_DICTIONARY_SETTINGS))
+                    } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(context, "This phone has no personal dictionary screen", Toast.LENGTH_LONG).show()
+                    }
+                }
+            )
 
             SettingsCategoryHeader(title = "Debug & Gestures")
 

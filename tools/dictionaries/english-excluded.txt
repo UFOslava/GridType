@@ -1,0 +1,5 @@
+# Real but rare words that are nearly always a typo when typed on a phone
+cant
+hes
+yer
+wont

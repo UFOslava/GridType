@@ -1,0 +1,2 @@
+# The app reads this file byte by byte, so Windows checkouts must keep its line endings
+app/src/main/assets/dictionaries/*.txt -text

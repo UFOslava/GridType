@@ -147,6 +147,15 @@ Playful feedback, never required for typing:
   cursor; there it falls back to nothing. Validate with a throwaway prototype first.
 - Both are off in private mode and can be turned off entirely.
 
+## Typo buzz
+
+- Optional, off by default. When a space or punctuation finishes a word that isn't in the
+  dictionary, the phone gives two pulses. Nothing is corrected or shown.
+- Entirely on the phone: a bundled word list per supported language (English so far), plus
+  Android's personal dictionary. No typed text is stored or sent.
+- Never in private mode, or in address, code and terminal fields.
+- **Later:** judging by context, to catch a real word in the wrong place ("form" for "from").
+
 ## Themes
 
 - **Simple** (default): dark or light, plus **one hue per language**. The UI and the

@@ -31,6 +31,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
 
     private val controller = KeyboardController(::sendKey)
+    private val typoAlert = TypoAlert(this)
     private val clipboardHistory = ClipboardHistory()
     private val clipboardManager by lazy { getSystemService(ClipboardManager::class.java) }
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { recordClip() }
@@ -113,6 +114,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 KeyboardView(
                     onKeyClick = { text ->
+                        typoAlert.beforeTyping(text, currentInputEditorInfo, currentInputConnection)
                         controller.handleKeyPress(text, currentInputConnection)
                         updateAutoCapitalize()
                     },
@@ -186,6 +188,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     override fun onDestroy() {
         super.onDestroy()
         clipboardManager.removePrimaryClipChangedListener(clipListener)
+        typoAlert.close()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
     }

@@ -98,6 +98,11 @@ object InteractionLookupEngine {
     var isRtl: Boolean = false
         internal set
 
+    /** The language file in use, without ".lang": "english". Names the word list for spell checking. */
+    @Volatile
+    var baseLanguage: String? = null
+        private set
+
     init {
         // 1. "00" tap hides the keyboard
         hardcodedTable[LookupKey("00", InteractionType.TAP, null)] = KeyboardCommand.HideKeyboard
@@ -156,6 +161,7 @@ object InteractionLookupEngine {
         synchronized(this) {
             activeLayoutTable.clear()
             baseDirection = null
+            baseLanguage = null
 
             val sharedPrefs = context.getSharedPreferences("gridtype_settings", Context.MODE_PRIVATE)
             val activeLayoutName = sharedPrefs.getString("active_layout", "English") ?: "English"
@@ -238,6 +244,7 @@ object InteractionLookupEngine {
             jsonString = jsonString.replace(Regex("(?s)/\\*.*?\\*/|//.*?\r?\n"), "")
             val jsonObject = JSONObject(jsonString)
             baseDirection = jsonObject.optString("writingDirection").ifEmpty { null }
+            baseLanguage = filename.removeSuffix(".lang")
             val mappingsArray = jsonObject.getJSONArray("mappings")
             map.putAll(parseMappings(mappingsArray))
         } catch (e: Exception) {
