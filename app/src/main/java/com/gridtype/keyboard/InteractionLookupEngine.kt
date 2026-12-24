@@ -40,6 +40,7 @@ sealed interface KeyboardCommand {
     object RemoveCurrentWord : Edit
     object CursorBack : Edit
     object CursorForward : Edit
+    object SelectAll : Edit
     object Copy : Edit
     object Cut : Edit
     object PasteLast : Edit
@@ -172,6 +173,7 @@ object InteractionLookupEngine {
         hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.N)] = KeyboardCommand.Cut
         hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.S)] = KeyboardCommand.PasteLast
         hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.S)] = KeyboardCommand.ShowClipboard
+        hardcodedTable[LookupKey("01", InteractionType.LOOP, null)] = KeyboardCommand.SelectAll
 
         // 12. "01" tap switches to numbers
         hardcodedTable[LookupKey("01", InteractionType.TAP, null)] = KeyboardCommand.SwitchMode(KeyboardMode.NUMBERS)

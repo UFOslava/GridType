@@ -68,6 +68,7 @@ class NumbersModeTest {
         assertEquals(
             KeyboardCommand.SwitchMode(KeyboardMode.LETTERS), engine.commandAt("01", InteractionType.TAP, null)
         )
+        assertEquals(KeyboardCommand.SelectAll, engine.commandAt("01", InteractionType.LOOP, null))
         engine.mode = KeyboardMode.LETTERS
         assertEquals(
             KeyboardCommand.SwitchMode(KeyboardMode.NUMBERS), engine.commandAt("01", InteractionType.TAP, null)
