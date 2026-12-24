@@ -106,7 +106,6 @@ fun KeyboardView(
     LaunchedEffect(inputSession) {
         openPanel = null
         hoveredPickerRow = null
-        InteractionLookupEngine.shiftState = ShiftState.OFF
     }
     var keyboardHeight by remember(heightPrefKey) {
         val saved = sharedPrefs.getFloat(heightPrefKey, 240f)

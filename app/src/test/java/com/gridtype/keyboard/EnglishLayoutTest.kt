@@ -19,10 +19,15 @@ class EnglishLayoutTest {
 
     @Before
     fun loadEnglish() {
+        InteractionLookupEngine.shiftState = ShiftState.OFF
+        load()
+    }
+
+    private fun load() {
         val prefs = mockk<SharedPreferences>()
         every { prefs.getString("active_layout", any()) } returns "english.lang"
         // The engine prefers a copy in filesDir over the bundled asset, so hand it the shipped file there.
-        File("src/main/assets/layouts/english.lang").copyTo(File(filesDir.root, "layouts/english.lang"))
+        File("src/main/assets/layouts/english.lang").copyTo(File(filesDir.root, "layouts/english.lang"), overwrite = true)
         val context = mockk<Context>()
         every { context.getSharedPreferences(any(), any()) } returns prefs
         every { context.filesDir } returns filesDir.root
@@ -110,5 +115,34 @@ class EnglishLayoutTest {
         InteractionLookupEngine.shiftState = ShiftState.LOCKED
         InteractionLookupEngine.onTextTyped("A")
         assertEquals("A", typed("10", InteractionType.TAP))
+    }
+
+    @Test
+    fun autoCapitalize_showsCapitals_andFollowsTheCursor() {
+        InteractionLookupEngine.setAutoCapitalize(true)
+        assertEquals("A", typed("10", InteractionType.TAP))
+        InteractionLookupEngine.setAutoCapitalize(false)
+        assertEquals("a", typed("10", InteractionType.TAP))
+    }
+
+    @Test
+    fun autoCapitalize_survivesLoadingALayout() {
+        // The first time the keyboard opens, the layout loads after the text field is known
+        InteractionLookupEngine.setAutoCapitalize(true)
+        load()
+        assertEquals("A", typed("10", InteractionType.TAP))
+    }
+
+    @Test
+    fun autoCapitalize_leavesTheUsersShiftAlone() {
+        InteractionLookupEngine.setAutoCapitalize(true)
+        assertEquals(KeyboardCommand.Shift, drag("31", CompassDirection.N))
+
+        for (chosen in listOf(ShiftState.ONCE, ShiftState.LOCKED)) {
+            InteractionLookupEngine.shiftState = chosen
+            InteractionLookupEngine.setAutoCapitalize(true)
+            InteractionLookupEngine.setAutoCapitalize(false)
+            assertEquals(chosen, InteractionLookupEngine.shiftState)
+        }
     }
 }

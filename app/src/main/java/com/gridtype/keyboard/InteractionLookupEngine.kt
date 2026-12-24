@@ -57,8 +57,11 @@ data class LookupKey(
 /** A complete grid of its own, control cells included. */
 enum class KeyboardMode { LETTERS, NUMBERS }
 
-/** Capitals for the next letter only, or until switched off. */
-enum class ShiftState { OFF, ONCE, LOCKED }
+/**
+ * Capitals for the next letter only, or until switched off. AUTO is ONCE switched on by the keyboard
+ * itself, at the start of a sentence, and it goes away again when the cursor leaves that spot.
+ */
+enum class ShiftState { OFF, AUTO, ONCE, LOCKED }
 
 object InteractionLookupEngine {
     /** Commands a layout file can put on a gesture, by the name used in its "command" field. */
@@ -76,6 +79,13 @@ object InteractionLookupEngine {
     /** Call after typing [text]: a single-letter shift ends with the first letter. */
     fun onTextTyped(text: String) {
         if (shiftState == ShiftState.ONCE && text.any { it.isLetter() }) shiftState = ShiftState.OFF
+    }
+
+    /** Call whenever the text or the cursor changed. A shift the user chose stays as it is. */
+    fun setAutoCapitalize(capitalize: Boolean) {
+        if (shiftState == ShiftState.OFF || shiftState == ShiftState.AUTO) {
+            shiftState = if (capitalize) ShiftState.AUTO else ShiftState.OFF
+        }
     }
 
     /** Compose state, so that the keys are redrawn when it changes. */
@@ -208,7 +218,8 @@ object InteractionLookupEngine {
                 activeLayoutTables.getValue(KeyboardMode.LETTERS).values
                     .filterIsInstance<KeyboardCommand.TypeString>().map { it.cleanText }
             )
-            shiftState = ShiftState.OFF
+            // AUTO depends on the text field, not on the layout
+            if (shiftState != ShiftState.AUTO) shiftState = ShiftState.OFF
             layoutVersion++
         }
     }
@@ -353,7 +364,12 @@ object InteractionLookupEngine {
             shift == ShiftState.OFF || currentMode != KeyboardMode.LETTERS -> command
             command is KeyboardCommand.TypeString -> KeyboardCommand.TypeString(command.text.uppercase(Locale.ROOT))
             // Shift again locks it. Once locked there is nothing further to switch on.
-            command == KeyboardCommand.Shift -> if (shift == ShiftState.ONCE) KeyboardCommand.CapsLock else null
+            // AUTO doesn't count as the first shift, so shifting out of habit can't lock capitals.
+            command == KeyboardCommand.Shift -> when (shift) {
+                ShiftState.ONCE -> KeyboardCommand.CapsLock
+                ShiftState.LOCKED -> null
+                else -> command
+            }
             else -> command
         }
     }
