@@ -28,6 +28,7 @@ sealed interface KeyboardCommand {
     object Shift : KeyboardCommand
     object CapsLock : KeyboardCommand
     object Unshift : KeyboardCommand
+    data class SwitchMode(val mode: KeyboardMode) : KeyboardCommand
 
     // Edits to the focused text field, carried out by KeyboardController.
     // "Back" and "forward" follow the writing direction: back is left in English, right in Hebrew.
@@ -53,6 +54,9 @@ data class LookupKey(
     val direction: CompassDirection?
 )
 
+/** A complete grid of its own, control cells included. */
+enum class KeyboardMode { LETTERS, NUMBERS }
+
 /** Capitals for the next letter only, or until switched off. */
 enum class ShiftState { OFF, ONCE, LOCKED }
 
@@ -74,8 +78,23 @@ object InteractionLookupEngine {
         if (shiftState == ShiftState.ONCE && text.any { it.isLetter() }) shiftState = ShiftState.OFF
     }
 
+    /** Compose state, so that the keys are redrawn when it changes. */
+    var mode by mutableStateOf(KeyboardMode.LETTERS)
+        internal set
+
+    /** Hardcoded gestures of the letters mode. Other modes share them, apart from [hardcodedModeChanges]. */
     private val hardcodedTable = mutableMapOf<LookupKey, KeyboardCommand>()
-    private val activeLayoutTable = mutableMapOf<LookupKey, KeyboardCommand>()
+    private val hardcodedModeChanges = mapOf(
+        KeyboardMode.NUMBERS to mapOf(
+            // The same key goes back
+            LookupKey("01", InteractionType.TAP, null) to KeyboardCommand.SwitchMode(KeyboardMode.LETTERS),
+            // 0 takes two thirds of the space bar, as on MessagEase. Cursor swipes still work on it.
+            LookupKey("13", InteractionType.TAP, null) to KeyboardCommand.TypeString("0"),
+            LookupKey("23", InteractionType.TAP, null) to KeyboardCommand.TypeString("0")
+        )
+    )
+    private val activeLayoutTables =
+        KeyboardMode.entries.associateWith { mutableMapOf<LookupKey, KeyboardCommand>() }
 
     /** Changes on every load. Compose state, so anything drawn from [commandAt] redraws with the layout. */
     private var layoutVersion by mutableIntStateOf(0)
@@ -134,61 +153,68 @@ object InteractionLookupEngine {
         // 10. "01" (globe) long-press opens the language picker
         hardcodedTable[LookupKey("01", InteractionType.LONG_PRESS, null)] = KeyboardCommand.OpenLanguagePicker
 
+        // The picker opens on a swipe toward it too, which is where its label is
+        hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.E)] = KeyboardCommand.OpenLanguagePicker
+
         // 11. Clipboard on the globe cell: up takes text out (copy, with return: cut),
         // down brings it in (paste last, with return: pick from history)
         hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.N)] = KeyboardCommand.Copy
         hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.N)] = KeyboardCommand.Cut
         hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.S)] = KeyboardCommand.PasteLast
         hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.S)] = KeyboardCommand.ShowClipboard
+
+        // 12. "01" tap switches to numbers
+        hardcodedTable[LookupKey("01", InteractionType.TAP, null)] = KeyboardCommand.SwitchMode(KeyboardMode.NUMBERS)
     }
 
     fun loadLayout(context: Context) {
         synchronized(this) {
-            activeLayoutTable.clear()
+            activeLayoutTables.values.forEach { it.clear() }
             baseDirection = null
+
+            // Numbers start from a pad shared by all languages. Each language and user can change it.
+            activeLayoutTables.getValue(KeyboardMode.NUMBERS).putAll(loadSharedNumbers(context))
 
             val sharedPrefs = context.getSharedPreferences("gridtype_settings", Context.MODE_PRIVATE)
             val activeLayoutName = sharedPrefs.getString("active_layout", "English") ?: "English"
 
             if (activeLayoutName.endsWith(".lang")) {
-                val baseMap = loadLayoutFileFromAssets(context, "layouts/$activeLayoutName")
-                activeLayoutTable.putAll(baseMap)
+                applyLayer(loadLayoutFileFromAssets(context, "layouts/$activeLayoutName"))
             } else {
                 val layoutsDir = File(context.filesDir, "layouts")
                 val userLayoutFile = File(layoutsDir, "$activeLayoutName.json")
                 if (userLayoutFile.exists()) {
                     try {
-                        var jsonString = userLayoutFile.readText()
-                        jsonString = jsonString.replace(Regex("(?s)/\\*.*?\\*/|//.*?\r?\n"), "")
-                        val jsonObject = JSONObject(jsonString)
-                        val baseLayout = jsonObject.optString("baseLayout", "english.lang")
-                        
+                        val baseLayout = JSONObject(stripComments(userLayoutFile.readText()))
+                            .optString("baseLayout", "english.lang")
+
                         // 1. Load the base layout first (lowest priority)
-                        val baseMap = loadLayoutFileFromAssets(context, "layouts/$baseLayout")
-                        activeLayoutTable.putAll(baseMap)
-                        
+                        applyLayer(loadLayoutFileFromAssets(context, "layouts/$baseLayout"))
+
                         // 2. Apply user overrides (medium priority)
-                        val overridesMap = loadUserOverridesFromFile(userLayoutFile)
-                        activeLayoutTable.putAll(overridesMap)
+                        applyLayer(loadUserOverridesFromFile(userLayoutFile))
                     } catch (e: Exception) {
                         e.printStackTrace()
                         // Fallback to English template
-                        val baseMap = loadLayoutFileFromAssets(context, "layouts/english.lang")
-                        activeLayoutTable.putAll(baseMap)
+                        applyLayer(loadLayoutFileFromAssets(context, "layouts/english.lang"))
                     }
                 } else {
                     // Fallback to English template
-                    val baseMap = loadLayoutFileFromAssets(context, "layouts/english.lang")
-                    activeLayoutTable.putAll(baseMap)
+                    applyLayer(loadLayoutFileFromAssets(context, "layouts/english.lang"))
                 }
             }
             isRtl = isRtlLayout(
                 baseDirection,
-                activeLayoutTable.values.filterIsInstance<KeyboardCommand.TypeString>().map { it.cleanText }
+                activeLayoutTables.getValue(KeyboardMode.LETTERS).values
+                    .filterIsInstance<KeyboardCommand.TypeString>().map { it.cleanText }
             )
             shiftState = ShiftState.OFF
             layoutVersion++
         }
+    }
+
+    private fun applyLayer(layer: Map<KeyboardMode, Map<LookupKey, KeyboardCommand>>) {
+        for ((mode, mappings) in layer) activeLayoutTables.getValue(mode).putAll(mappings)
     }
 
     /** The "writingDirection" ("ltr" or "rtl") of the language file being loaded, if it has one. */
@@ -212,42 +238,54 @@ object InteractionLookupEngine {
         return rtl > ltr
     }
 
-    private fun loadLayoutFileFromAssets(context: Context, assetPath: String): Map<LookupKey, KeyboardCommand> {
-        val map = mutableMapOf<LookupKey, KeyboardCommand>()
+    private fun loadSharedNumbers(context: Context): Map<LookupKey, KeyboardCommand> = try {
+        val json = context.assets.open("modes/numbers.json").bufferedReader().use { it.readText() }
+        parseMappings(JSONObject(stripComments(json)).getJSONArray("mappings"))
+    } catch (e: Exception) {
+        e.printStackTrace()
+        emptyMap()
+    }
+
+    private fun loadLayoutFileFromAssets(
+        context: Context,
+        assetPath: String
+    ): Map<KeyboardMode, Map<LookupKey, KeyboardCommand>> {
         try {
             val filename = assetPath.substringAfterLast("/")
             val localFile = File(File(context.filesDir, "layouts"), filename)
-            
-            var jsonString = if (localFile.exists()) {
+
+            val jsonString = if (localFile.exists()) {
                 localFile.readText()
             } else {
                 context.assets.open(assetPath).bufferedReader().use { it.readText() }
             }
-            // Strip comments
-            jsonString = jsonString.replace(Regex("(?s)/\\*.*?\\*/|//.*?\r?\n"), "")
-            val jsonObject = JSONObject(jsonString)
+            val jsonObject = JSONObject(stripComments(jsonString))
             baseDirection = jsonObject.optString("writingDirection").ifEmpty { null }
-            val mappingsArray = jsonObject.getJSONArray("mappings")
-            map.putAll(parseMappings(mappingsArray))
+            return parseLayer(jsonObject, "mappings")
         } catch (e: Exception) {
             e.printStackTrace()
         }
-        return map
+        return emptyMap()
     }
 
-    private fun loadUserOverridesFromFile(file: File): Map<LookupKey, KeyboardCommand> {
-        val map = mutableMapOf<LookupKey, KeyboardCommand>()
+    private fun loadUserOverridesFromFile(file: File): Map<KeyboardMode, Map<LookupKey, KeyboardCommand>> {
         try {
-            var jsonString = file.readText()
-            // Strip comments
-            jsonString = jsonString.replace(Regex("(?s)/\\*.*?\\*/|//.*?\r?\n"), "")
-            val jsonObject = JSONObject(jsonString)
-            val overridesArray = jsonObject.getJSONArray("overrides")
-            map.putAll(parseMappings(overridesArray))
+            return parseLayer(JSONObject(stripComments(file.readText())), "overrides")
         } catch (e: Exception) {
             e.printStackTrace()
         }
-        return map
+        return emptyMap()
+    }
+
+    private fun stripComments(json: String) = json.replace(Regex("(?s)/\\*.*?\\*/|//.*?\r?\n"), "")
+
+    /** Letters are listed under [lettersKey], the other modes under "modes" by name. */
+    private fun parseLayer(json: JSONObject, lettersKey: String): Map<KeyboardMode, Map<LookupKey, KeyboardCommand>> {
+        val layer = mutableMapOf(KeyboardMode.LETTERS to parseMappings(json.getJSONArray(lettersKey)))
+        json.optJSONObject("modes")?.optJSONArray("numbers")?.let {
+            layer[KeyboardMode.NUMBERS] = parseMappings(it)
+        }
+        return layer
     }
 
     private fun parseMappings(mappings: JSONArray): Map<LookupKey, KeyboardCommand> {
@@ -302,14 +340,17 @@ object InteractionLookupEngine {
         val key = LookupKey(square, type, direction)
 
         // 1. Hardcoded items (first priority, cannot be overridden)
-        val hardcoded = hardcodedTable[key.copy(direction = logicalDirection(square, direction))]
+        val currentMode = mode
+        val hardcodedKey = key.copy(direction = logicalDirection(square, direction))
+        val hardcoded = hardcodedModeChanges[currentMode]?.get(hardcodedKey) ?: hardcodedTable[hardcodedKey]
         if (hardcoded != null) return hardcoded
 
         // 2. Active layout (contains overrides + base layout)
-        val command = synchronized(this) { activeLayoutTable[key] }
+        val command = synchronized(this) { activeLayoutTables.getValue(currentMode)[key] }
         val shift = shiftState
         return when {
-            shift == ShiftState.OFF -> command
+            // Shift is for letters: a unit like "kg" on the numbers grid stays as it is
+            shift == ShiftState.OFF || currentMode != KeyboardMode.LETTERS -> command
             command is KeyboardCommand.TypeString -> KeyboardCommand.TypeString(command.text.uppercase(Locale.ROOT))
             // Shift again locks it. Once locked there is nothing further to switch on.
             command == KeyboardCommand.Shift -> if (shift == ShiftState.ONCE) KeyboardCommand.CapsLock else null
@@ -326,6 +367,7 @@ object InteractionLookupEngine {
         }
     }
 
+    /** For the layout editor, which edits the letters mode. */
     fun isHardcoded(square: String, type: InteractionType, direction: CompassDirection?): Boolean {
         return hardcodedTable.containsKey(LookupKey(square, type, direction))
     }

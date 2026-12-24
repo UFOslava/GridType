@@ -157,6 +157,8 @@ fun KeyboardView(
                 keyboardAspectRatio = sharedPrefs.getInt("keyboard_aspect_ratio", 110).coerceIn(70, 130)
             } else if (key == "active_layout") {
                 InteractionLookupEngine.loadLayout(context)
+                // Numbers look alike in most languages, so show the letters of the one just chosen
+                InteractionLookupEngine.mode = KeyboardMode.LETTERS
             } else if (key == heightPrefKey) {
                 keyboardHeight = sharedPrefs.getFloat(heightPrefKey, 240f).coerceIn(180f, screenWidthDp).dp
             } else if (key == prefKey) {
@@ -194,6 +196,7 @@ fun KeyboardView(
             KeyboardCommand.Shift -> InteractionLookupEngine.shiftState = ShiftState.ONCE
             KeyboardCommand.CapsLock -> InteractionLookupEngine.shiftState = ShiftState.LOCKED
             KeyboardCommand.Unshift -> InteractionLookupEngine.shiftState = ShiftState.OFF
+            is KeyboardCommand.SwitchMode -> InteractionLookupEngine.mode = command.mode
             KeyboardCommand.CycleLayout -> {
                 val layoutsList = getLayoutsList(context)
                 val activeLayoutName = sharedPrefs.getString("active_layout", "English") ?: "English"
@@ -235,6 +238,7 @@ fun KeyboardView(
 
     fun selectLanguage(row: LanguageRow) {
         sharedPrefs.edit().putString("active_layout", row.layoutName).apply()
+        InteractionLookupEngine.mode = KeyboardMode.LETTERS // Also when the language stays the same
         openPanel = null
         hoveredPickerRow = null
     }

@@ -1,0 +1,75 @@
+/*
+  GridType default numbers mode, shared by every language.
+  The format of "mappings" is described in layouts/english.lang.
+
+  Placement:
+  - 1 2 3 on the top row, as on a phone. 0 (on "13" and "23") is built into the app, like the space bar.
+  - Every symbol sits where it does among the English letters, so there is nothing new to learn.
+    The gestures that type letters or change case there are free here.
+
+  A language file (.lang) or a user layout (.json) changes single gestures with its own section:
+    "modes": { "numbers": [
+      { "square": "10", "gesture": "drag", "direction": "SW", "value": "₪" }
+    ] }
+*/
+{
+  "mappings": [
+    { "square": "10", "gesture": "tap", "direction": null, "value": "1" },
+    { "square": "10", "gesture": "drag", "direction": "NW", "command": "combine", "value": "" },
+    { "square": "10", "gesture": "drag", "direction": "E", "value": "-" },
+    { "square": "10", "gesture": "drag", "direction": "S", "value": "•" },
+    { "square": "10", "gesture": "drag", "direction": "SW", "value": "$" },
+
+    { "square": "20", "gesture": "tap", "direction": null, "value": "2" },
+    { "square": "20", "gesture": "drag", "direction": "N", "value": "^" },
+    { "square": "20", "gesture": "drag", "direction": "NE", "value": "´" },
+    { "square": "20", "gesture": "drag", "direction": "E", "value": "!" },
+    { "square": "20", "gesture": "drag", "direction": "SE", "value": "\\" },
+    { "square": "20", "gesture": "drag", "direction": "SW", "value": "/" },
+    { "square": "20", "gesture": "drag", "direction": "W", "value": "+" },
+    { "square": "20", "gesture": "drag", "direction": "NW", "value": "`" },
+
+    { "square": "30", "gesture": "tap", "direction": null, "value": "3" },
+    { "square": "30", "gesture": "drag", "direction": "SE", "value": "€" },
+    { "square": "30", "gesture": "drag", "direction": "S", "value": "=" },
+    { "square": "30", "gesture": "drag", "direction": "W", "value": "?" },
+
+    { "square": "11", "gesture": "tap", "direction": null, "value": "4" },
+    { "square": "11", "gesture": "drag", "direction": "NE", "value": "%" },
+    { "square": "11", "gesture": "drag", "direction": "SE", "value": "_" },
+    { "square": "11", "gesture": "drag", "direction": "SW", "value": "[" },
+    { "square": "11", "gesture": "drag", "direction": "W", "value": "(" },
+    { "square": "11", "gesture": "drag", "direction": "NW", "value": "{" },
+
+    { "square": "21", "gesture": "tap", "direction": null, "value": "5" },
+
+    { "square": "31", "gesture": "tap", "direction": null, "value": "6" },
+    { "square": "31", "gesture": "drag", "direction": "NE", "value": "}" },
+    { "square": "31", "gesture": "drag", "direction": "E", "value": ")" },
+    { "square": "31", "gesture": "drag", "direction": "SE", "value": "]" },
+    { "square": "31", "gesture": "drag", "direction": "SW", "value": "@" },
+    { "square": "31", "gesture": "drag", "direction": "NW", "value": "|" },
+
+    { "square": "12", "gesture": "tap", "direction": null, "value": "7" },
+    { "square": "12", "gesture": "drag", "direction": "N", "value": "¨" },
+    { "square": "12", "gesture": "drag", "direction": "E", "value": "*" },
+    { "square": "12", "gesture": "drag", "direction": "SE", "command": "tab", "value": "" },
+    { "square": "12", "gesture": "drag", "direction": "W", "value": "<" },
+    { "square": "12", "gesture": "drag", "direction": "NW", "value": "~" },
+
+    { "square": "22", "gesture": "tap", "direction": null, "value": "8" },
+    { "square": "22", "gesture": "drag", "direction": "NE", "value": "'" },
+    { "square": "22", "gesture": "drag", "direction": "SE", "value": ":" },
+    { "square": "22", "gesture": "drag", "direction": "S", "value": "." },
+    { "square": "22", "gesture": "drag", "direction": "SW", "value": "," },
+    { "square": "22", "gesture": "drag", "direction": "NW", "value": "\"" },
+    { "square": "22", "gesture": "drag_return", "direction": "S", "value": "..." },
+
+    { "square": "32", "gesture": "tap", "direction": null, "value": "9" },
+    { "square": "32", "gesture": "drag", "direction": "N", "value": "&" },
+    { "square": "32", "gesture": "drag", "direction": "NE", "value": "°" },
+    { "square": "32", "gesture": "drag", "direction": "E", "value": ">" },
+    { "square": "32", "gesture": "drag", "direction": "SW", "value": ";" },
+    { "square": "32", "gesture": "drag", "direction": "W", "value": "#" }
+  ]
+}

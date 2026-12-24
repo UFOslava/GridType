@@ -144,7 +144,10 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         isPrivateField = info != null && isPrivate(info.inputType, info.imeOptions)
-        if (!restarting) inputSession++
+        if (!restarting) {
+            inputSession++
+            InteractionLookupEngine.mode = startingMode(info?.inputType ?: InputType.TYPE_NULL)
+        }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     }
 
@@ -164,6 +167,12 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
     }
+}
+
+/** Fields that only take numbers, phone numbers, dates or times open in numbers. */
+internal fun startingMode(inputType: Int): KeyboardMode = when (inputType and InputType.TYPE_MASK_CLASS) {
+    InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> KeyboardMode.NUMBERS
+    else -> KeyboardMode.LETTERS
 }
 
 /** Password fields, and fields that ask keyboards not to learn from them (e.g. incognito tabs). */
