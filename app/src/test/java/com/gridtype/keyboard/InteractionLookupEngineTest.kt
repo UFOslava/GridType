@@ -61,6 +61,7 @@ class InteractionLookupEngineTest {
             engine.mode = mode
             assertEquals(KeyboardCommand.CarriageReturn, engine.commandAt("03", InteractionType.TAP, null))
             assertEquals(KeyboardCommand.OpenEmojiDrawer, drag("03", CompassDirection.N))
+            assertEquals(KeyboardCommand.OpenEmojiDrawer, drag("03", CompassDirection.NE)) // As on MessagEase
         }
     }
 

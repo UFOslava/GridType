@@ -95,7 +95,9 @@ fun keyLabelFor(command: KeyboardCommand?, type: InteractionType, direction: Com
     KeyboardCommand.Cut -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Cut)
     KeyboardCommand.PasteLast -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Paste)
     KeyboardCommand.CarriageReturn -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Return)
-    KeyboardCommand.OpenEmojiDrawer -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Smiley)
+    // Two neighbouring swipes open the drawer; one smiley is enough
+    KeyboardCommand.OpenEmojiDrawer ->
+        if (direction == CompassDirection.NE) null else KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Smiley)
     KeyboardCommand.HideKeyboard -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Down)
     KeyboardCommand.DecrementHorizontalOffset -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Left)
     KeyboardCommand.IncrementHorizontalOffset -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Right)

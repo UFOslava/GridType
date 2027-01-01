@@ -219,8 +219,8 @@ Combining marks are displayed on a dotted circle (`◌ָ`) so they are visible.
 ## Emoji
 
 The emoji drawer (prefab library) works well. Keep it.
-First placement, to be tried out: swipe *up* from Enter opens it, `ABC` closes it. It also closes
-when typing starts in another field.
+Swipe *up* or to the *top right* (as on MessagEase) from Enter opens it, `ABC` closes it. It also
+closes when typing starts in another field.
 
 ## Non-goals (for now)
 
