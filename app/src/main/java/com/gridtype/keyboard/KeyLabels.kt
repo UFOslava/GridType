@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.text.BreakIterator
@@ -46,7 +48,7 @@ enum class LabelView {
     FULL,
     /** Letters and digits, and the main action of each control key. */
     PRIMARY,
-    /** No labels at all. */
+    /** No labels at all, except the eye on the spacebar that leads back. */
     BLIND;
 
     fun next(): LabelView = entries[(ordinal + 1) % entries.size]
@@ -58,6 +60,14 @@ enum class LabelView {
             kind == LabelKind.CONTROL && type == InteractionType.TAP
         BLIND -> false
     }
+
+    /** Shown right after switching to this view: what happened, and how to get every label back. */
+    val hint: Pair<String, String?>
+        get() = when (this) {
+            FULL -> "All labels shown" to null
+            PRIMARY -> "Symbols hidden" to "Swipe up twice to undo"
+            BLIND -> "All labels hidden" to "Swipe up to show them"
+        }
 
     companion object {
         /** The view saved under [name], or [FULL] if there is none. */
@@ -211,11 +221,47 @@ fun KeyCell(
             }
 
             for ((direction, alignment) in swipeSlots) {
-                val label = keyLabelFor(commandAt(InteractionType.DRAG, direction), InteractionType.DRAG, direction)
-                    ?: continue
-                if (!view.shows(label.kind, InteractionType.DRAG)) continue
-                val size = if (label.kind == LabelKind.SWIPE_LETTER) keySize * 0.25f else keySize * 0.21f
+                val command = commandAt(InteractionType.DRAG, direction)
+                val label = when {
+                    // The way back to the hidden labels stays visible, crossed out while any are hidden
+                    command == KeyboardCommand.CycleLabelView && view != LabelView.FULL ->
+                        KeyLabel(LabelKind.COMMAND, icon = KeyIcons.EyeOff)
+                    else -> keyLabelFor(command, InteractionType.DRAG, direction)
+                        ?.takeIf { view.shows(it.kind, InteractionType.DRAG) }
+                } ?: continue
+                val size = when {
+                    label.icon == KeyIcons.EyeOff -> keySize * 0.3f
+                    label.kind == LabelKind.SWIPE_LETTER -> keySize * 0.25f
+                    else -> keySize * 0.21f
+                }
                 LabelView(label, size, alignment, palette)
+            }
+        }
+    }
+}
+
+/** Covers the spacebar for a moment after a switch to [view]. Touches go through to the keys. */
+@Composable
+fun LabelViewHint(view: LabelView, modifier: Modifier = Modifier, palette: KeyPalette = DefaultKeyPalette) {
+    val (title, wayBack) = view.hint
+    BoxWithConstraints(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .padding(1.5.dp)
+            .background(palette.pressedCell, RoundedCornerShape(8.dp))
+    ) {
+        // Sized from the spacebar, like the key labels
+        val fontSize = with(LocalDensity.current) { minOf(maxWidth / 16, maxHeight * 0.28f).toSp() }
+        val style = TextStyle(
+            color = Color.White,
+            fontSize = fontSize,
+            lineHeight = fontSize * 1.3f,
+            textAlign = TextAlign.Center
+        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = style, maxLines = 1, softWrap = false)
+            if (wayBack != null) {
+                Text(wayBack, style = style, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -287,6 +333,7 @@ internal object KeyIcons {
     val Unshift = icon("M4 8L12 17L20 8Z")
     val Tab = icon("M3 12H16M11 7L16 12L11 17M20 6V18")
     val Eye = icon("M2 12C6 5 18 5 22 12C18 19 6 19 2 12ZM12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9Z")
+    val EyeOff = icon("M2 12C6 5 18 5 22 12C18 19 6 19 2 12ZM5 20L19 4")
     val Globe = icon(
         "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM3 12H21" +
             "M12 3C14.8 6 14.8 18 12 21M12 3C9.2 6 9.2 18 12 21"

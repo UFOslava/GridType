@@ -143,6 +143,13 @@ fun KeyboardView(
     val coroutineScope = rememberCoroutineScope()
 
     var labelView by remember { mutableStateOf(LabelView.named(sharedPrefs.getString("label_view", null))) }
+    var showLabelViewHint by remember { mutableStateOf(false) }
+    LaunchedEffect(labelView) { // Starts over on every switch
+        if (showLabelViewHint) {
+            delay(4000)
+            showLabelViewHint = false
+        }
+    }
 
     var showDebugInfo by remember {
         mutableStateOf(sharedPrefs.getBoolean("show_interaction_debug_info", true))
@@ -208,6 +215,7 @@ fun KeyboardView(
             is KeyboardCommand.SwitchMode -> InteractionLookupEngine.mode = command.mode
             KeyboardCommand.CycleLabelView -> {
                 labelView = labelView.next()
+                showLabelViewHint = true
                 sharedPrefs.edit().putString("label_view", labelView.name).apply()
             }
             KeyboardCommand.CycleLayout -> {
@@ -686,6 +694,16 @@ fun KeyboardView(
                                 }
                             }
                         }
+                    }
+
+                    if (showLabelViewHint) {
+                        LabelViewHint(
+                            labelView,
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .width(gridWidth * 0.75f)
+                                .height(currentHeight / 4)
+                        )
                     }
 
                     // Panels cover the 3x3 input field; the control cells stay visible around them

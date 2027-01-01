@@ -125,6 +125,8 @@ All text passes through the Unicode safety filter (`TextFilter.kt`).
 - **Keyboard views:** Full (everything), Primary (declutter), Blind (no labels at all).
   Swiping *up* from any spacebar cell goes to the next view. Only the labels change, never what
   the keys do. Primary also keeps the main icon of each control key. The view is remembered.
+  After each switch the spacebar says for a few seconds what changed and how to undo it, and
+  while labels are hidden a crossed-out eye stays on it, so an accidental swipe is easy to undo.
 - **Labels.** A plain character is shown as itself. Anything longer than 2 graphemes shows a
   short user-editable label (≤3 chars) in a **dashed outline chip**; commands and key
   combos show a **filled chip** with an icon. A chip can never be confused with a real

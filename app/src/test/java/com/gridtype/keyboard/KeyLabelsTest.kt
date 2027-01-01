@@ -50,6 +50,15 @@ class KeyLabelsTest {
     }
 
     @Test
+    fun hints_sayHowManySwipesBringEveryLabelBack() {
+        assertEquals(LabelView.FULL, LabelView.BLIND.next())
+        assertEquals("Swipe up to show them", LabelView.BLIND.hint.second)
+        assertEquals(LabelView.FULL, LabelView.PRIMARY.next().next())
+        assertEquals("Swipe up twice to undo", LabelView.PRIMARY.hint.second)
+        assertNull(LabelView.FULL.hint.second)
+    }
+
+    @Test
     fun primaryView_keepsLettersDigitsAndMainControls() {
         fun shown(type: InteractionType) = LabelKind.entries.filter { LabelView.PRIMARY.shows(it, type) }
         assertEquals(
