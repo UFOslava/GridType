@@ -114,6 +114,7 @@ fun KeyboardView(
     var hoveredPickerRow by remember { mutableStateOf<Int?>(null) }
     var spyglass by remember { mutableStateOf<Spyglass?>(null) }
     LaunchedEffect(inputSession) {
+        isEmojiDrawerOpen = false
         openPanel = null
         hoveredPickerRow = null
         spyglass = null

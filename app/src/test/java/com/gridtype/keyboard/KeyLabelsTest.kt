@@ -69,6 +69,15 @@ class KeyLabelsTest {
     }
 
     @Test
+    fun enterKey_hasOneSmiley() {
+        val smileys = CompassDirection.entries.filter {
+            val command = InteractionLookupEngine.commandAt("03", InteractionType.DRAG, it)
+            keyLabelFor(command, InteractionType.DRAG, it)?.icon == KeyIcons.Smiley
+        }
+        assertEquals(listOf(CompassDirection.N), smileys)
+    }
+
+    @Test
     fun emptyGestures_haveNoLabel() {
         assertNull(keyLabelFor(null, InteractionType.TAP))
         assertNull(label(""))

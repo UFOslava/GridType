@@ -147,6 +147,10 @@ object InteractionLookupEngine {
         // 4. "03" tap is carriage return
         hardcodedTable[LookupKey("03", InteractionType.TAP, null)] = KeyboardCommand.CarriageReturn
 
+        // Up from it opens the emoji drawer, and so does the top right, where MessagEase has it
+        hardcodedTable[LookupKey("03", InteractionType.DRAG, CompassDirection.N)] = KeyboardCommand.OpenEmojiDrawer
+        hardcodedTable[LookupKey("03", InteractionType.DRAG, CompassDirection.NE)] = KeyboardCommand.OpenEmojiDrawer
+
         // 5. "13", "23", and "33" taps are space
         hardcodedTable[LookupKey("13", InteractionType.TAP, null)] = KeyboardCommand.TypeString(" ")
         hardcodedTable[LookupKey("23", InteractionType.TAP, null)] = KeyboardCommand.TypeString(" ")

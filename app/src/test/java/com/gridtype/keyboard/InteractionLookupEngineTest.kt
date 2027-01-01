@@ -56,6 +56,16 @@ class InteractionLookupEngineTest {
     }
 
     @Test
+    fun upFromEnter_opensTheEmojiDrawer_inEveryMode() {
+        for (mode in KeyboardMode.entries) {
+            engine.mode = mode
+            assertEquals(KeyboardCommand.CarriageReturn, engine.commandAt("03", InteractionType.TAP, null))
+            assertEquals(KeyboardCommand.OpenEmojiDrawer, drag("03", CompassDirection.N))
+            assertEquals(KeyboardCommand.OpenEmojiDrawer, drag("03", CompassDirection.NE)) // As on MessagEase
+        }
+    }
+
+    @Test
     fun globeCell() {
         assertEquals(KeyboardCommand.OpenLanguagePicker, engine.commandAt("01", InteractionType.LONG_PRESS, null))
         assertEquals(KeyboardCommand.Copy, drag("01", CompassDirection.N))

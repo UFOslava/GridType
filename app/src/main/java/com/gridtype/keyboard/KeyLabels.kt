@@ -95,6 +95,9 @@ fun keyLabelFor(command: KeyboardCommand?, type: InteractionType, direction: Com
     KeyboardCommand.Cut -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Cut)
     KeyboardCommand.PasteLast -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Paste)
     KeyboardCommand.CarriageReturn -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Return)
+    // Two neighbouring swipes open the drawer; one smiley is enough
+    KeyboardCommand.OpenEmojiDrawer ->
+        if (direction == CompassDirection.NE) null else KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Smiley)
     KeyboardCommand.HideKeyboard -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Down)
     KeyboardCommand.DecrementHorizontalOffset -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Left)
     KeyboardCommand.IncrementHorizontalOffset -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Right)
@@ -356,6 +359,7 @@ internal object KeyIcons {
     )
     val Paste = icon("M8 5H5V21H19V5H16M8 3H16V7H8Z")
     val Return = icon("M20 5V13H4M9 8L4 13L9 18")
+    val Smiley = icon("M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM8 14C9.5 17 14.5 17 16 14M9 9V10M15 9V10")
     val Space = icon("M4 10V15H20V10")
     val Down = icon("M5 9L12 16L19 9")
     val Left = icon("M15 5L8 12L15 19")
