@@ -19,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
@@ -27,6 +29,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Looks at keys instead of typing with them: [square] is the key shown enlarged, or null while
@@ -196,6 +200,34 @@ private fun ActionsTile(
     }
 }
 
+/** The loop symbol: an arrow running clockwise round [center] until its head bites its own thin tail. */
+fun DrawScope.drawOuroboros(color: Color, center: Offset, radius: Float, stroke: Float) {
+    fun at(degrees: Float, distance: Float): Offset {
+        val radians = Math.toRadians(degrees.toDouble())
+        return center + Offset(cos(radians).toFloat(), sin(radians).toFloat()) * distance
+    }
+
+    /** Fills a stretch of the ring whose thickness goes from [startWidth] to [endWidth]. */
+    fun band(start: Float, end: Float, startWidth: Float, endWidth: Float) {
+        val steps = 24
+        val path = Path()
+        for (i in 0..2 * steps + 1) { // Along the outside, then back along the inside
+            val isOutside = i <= steps
+            val done = (if (isOutside) i else 2 * steps + 1 - i) / steps.toFloat()
+            val half = (startWidth + (endWidth - startWidth) * done) / 2
+            val point = at(start + (end - start) * done, if (isOutside) radius + half else radius - half)
+            if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+        }
+        path.close()
+        drawPath(path, color)
+    }
+
+    val tail = -50f
+    band(tail, tail + 120f, stroke * 0.3f, stroke)
+    band(tail + 118f, tail + 302f, stroke, stroke)
+    band(tail + 300f, tail + 362f, stroke * 3.2f, stroke * 0.3f) // The head
+}
+
 /** The symbol of a gesture, a small version of what the debug mode draws on the grid. */
 @Composable
 private fun GestureMark(type: InteractionType, direction: CompassDirection?, modifier: Modifier) {
@@ -204,7 +236,8 @@ private fun GestureMark(type: InteractionType, direction: CompassDirection?, mod
         val stroke = size.minDimension * 0.14f
         when (type) {
             InteractionType.TAP -> drawCircle(color, radius = size.minDimension * 0.25f)
-            InteractionType.LONG_PRESS, InteractionType.LOOP ->
+            InteractionType.LOOP -> drawOuroboros(color, center, size.minDimension * 0.38f, stroke)
+            InteractionType.LONG_PRESS ->
                 drawCircle(color, radius = (size.minDimension - stroke) / 2, style = Stroke(stroke))
             InteractionType.DRAG, InteractionType.DRAG_RETURN, InteractionType.BOLT ->
                 rotate(direction?.let(::getDirectionAngle) ?: 0f) {
