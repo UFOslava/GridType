@@ -97,7 +97,8 @@ What a cell+gesture produces. Any of:
 - **Clipboard** — Copy, Cut, **Paste last** (instant) and **Show clipboard** (history
   picker) as separate actions. Clipboard history is not shown in private mode, and clips
   that Android marks as sensitive are masked.
-  First placement, to be tried out: on the globe cell, swipe *up* = copy · up-and-return = cut ·
+  First placement, to be tried out: on the globe cell, swipe *up* = copy · up-and-return or swipe
+  to the *top right* = cut ·
   swipe *down* = paste last · down-and-return = show clipboard · loop = select all.
 - **Remove current word** — a supercharged backspace that deletes the whole word around the
   cursor, next to the plain "delete word back".
@@ -123,6 +124,15 @@ All text passes through the Unicode safety filter (`TextFilter.kt`).
 - **Primary actions.** Each action has a "primary" checkbox. Default: only single letters
   and digits are primary.
 - **Keyboard views:** Full (everything), Primary (declutter), Blind (no labels at all).
+  Swiping *up* from any spacebar cell goes to the next view. Only the labels change, never what
+  the keys do. Primary also keeps the main icon of each control key. The view is remembered.
+  After each switch the spacebar says what changed and how to undo it. The first time, that
+  message stays until every label is back; later it fades out over 10 seconds. While labels are
+  hidden, a crossed-out eye stays on the spacebar.
+- **Spyglass:** hold any spacebar cell, then tap a key to see everything it does, enlarged to
+  fill the keyboard. Each of the 8 directions has three lines: drag, drag-return and bolt; the
+  middle has tap, long press and loop. Every line starts with the symbol and color that the debug
+  mode uses for that gesture, dimmed and followed by a dim "-" when the gesture is free. Nothing is typed meanwhile. Tap again to pick another key; the right end of the spacebar closes it.
 - **Labels.** A plain character is shown as itself. Anything longer than 2 graphemes shows a
   short user-editable label (≤3 chars) in a **dashed outline chip**; commands and key
   combos show a **filled chip** with an icon. A chip can never be confused with a real

@@ -1,6 +1,7 @@
 package com.gridtype.keyboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 
 /** A finger on the grid. */
-private class GridTouch(val tracker: TouchTracker, val dismissesPanel: Boolean) {
+private class GridTouch(val tracker: TouchTracker, val dismissesPanel: Boolean, val usesSpyglass: Boolean) {
     var longPressJob: Job? = null
 }
 
@@ -111,9 +112,11 @@ fun KeyboardView(
     var openPanel by remember { mutableStateOf<KeyboardPanel?>(null) }
     var pickerRows by remember { mutableStateOf<List<LanguageRow>>(emptyList()) }
     var hoveredPickerRow by remember { mutableStateOf<Int?>(null) }
+    var spyglass by remember { mutableStateOf<Spyglass?>(null) }
     LaunchedEffect(inputSession) {
         openPanel = null
         hoveredPickerRow = null
+        spyglass = null
     }
     var keyboardHeight by remember(heightPrefKey) {
         val saved = sharedPrefs.getFloat(heightPrefKey, 240f)
@@ -141,6 +144,12 @@ fun KeyboardView(
     var lastInteraction by remember { mutableStateOf<InteractionDescription?>(null) }
     var activeSquare by remember { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
+
+    var labelView by remember { mutableStateOf(LabelView.named(sharedPrefs.getString("label_view", null))) }
+    /** True from a switch until its hint has faded. */
+    var labelViewSwitched by remember { mutableStateOf(false) }
+    // The first time labels are hidden, the hint stays until the user has found the way back to all of them
+    var knowsWayBack by remember { mutableStateOf(sharedPrefs.getBoolean("label_view_way_back_known", false)) }
 
     var showDebugInfo by remember {
         mutableStateOf(sharedPrefs.getBoolean("show_interaction_debug_info", true))
@@ -199,11 +208,21 @@ fun KeyboardView(
                 hoveredPickerRow = null
                 openPanel = KeyboardPanel.LANGUAGES
             }
+            KeyboardCommand.OpenSpyglass -> spyglass = Spyglass()
             KeyboardCommand.ShowClipboard -> openPanel = KeyboardPanel.CLIPBOARD
             KeyboardCommand.Shift -> InteractionLookupEngine.shiftState = ShiftState.ONCE
             KeyboardCommand.CapsLock -> InteractionLookupEngine.shiftState = ShiftState.LOCKED
             KeyboardCommand.Unshift -> InteractionLookupEngine.shiftState = ShiftState.OFF
             is KeyboardCommand.SwitchMode -> InteractionLookupEngine.mode = command.mode
+            KeyboardCommand.CycleLabelView -> {
+                labelView = labelView.next()
+                labelViewSwitched = true
+                if (labelView == LabelView.FULL) knowsWayBack = true
+                sharedPrefs.edit()
+                    .putString("label_view", labelView.name)
+                    .putBoolean("label_view_way_back_known", knowsWayBack)
+                    .apply()
+            }
             KeyboardCommand.CycleLayout -> {
                 val layoutsList = getLayoutsList(context)
                 val activeLayoutName = sharedPrefs.getString("active_layout", "English") ?: "English"
@@ -430,9 +449,12 @@ fun KeyboardView(
                                         )
                                     )
                                     // A touch outside an open panel only dismisses it
-                                    val touch = GridTouch(tracker, dismissesPanel = openPanel != null)
+                                    val touch = GridTouch(
+                                        tracker, dismissesPanel = openPanel != null, usesSpyglass = spyglass != null
+                                    )
                                     touches.add(change.id.value, touch)
                                     activeSquare = tracker.squareName
+                                    if (touch.usesSpyglass) return
                                     lastInteraction = tracker.preview()
 
                                     if (touch.dismissesPanel) return
@@ -448,6 +470,7 @@ fun KeyboardView(
                                 }
 
                                 fun move(change: PointerInputChange, touch: GridTouch) {
+                                    if (touch.usesSpyglass) return // Only where it landed matters
                                     val tracker = touch.tracker
                                     val position = change.position
 
@@ -475,6 +498,11 @@ fun KeyboardView(
 
                                 fun finish(touch: GridTouch) {
                                     touch.longPressJob?.cancel()
+                                    if (touch.usesSpyglass) {
+                                        vibrateDot()
+                                        spyglass = spyglass?.touch(touch.tracker.squareName)
+                                        return
+                                    }
                                     if (touch.dismissesPanel) {
                                         lastInteraction = null
                                         openPanel = null
@@ -535,7 +563,8 @@ fun KeyboardView(
                                         isPressed = activeSquare == name,
                                         modifier = Modifier
                                             .width(gridWidth / 4)
-                                            .height(currentHeight / 4)
+                                            .height(currentHeight / 4),
+                                        view = if (spyglass == null) labelView else LabelView.FULL
                                     ) { type, direction ->
                                         InteractionLookupEngine.commandAt(name, type, direction)
                                     }
@@ -580,11 +609,11 @@ fun KeyboardView(
                                 if (!isDiscarded && interaction.type != null) {
                                     when (interaction.type) {
                                         InteractionType.TAP -> {
-                                            drawCircle(Color(0xFFF97316).copy(alpha = currentAlpha), radius = 9.dp.toPx(), center = targetCenter)
+                                            drawCircle(gestureColor(InteractionType.TAP).copy(alpha = currentAlpha), radius = 9.dp.toPx(), center = targetCenter)
                                         }
                                         InteractionType.LONG_PRESS -> {
                                             drawCircle(
-                                                color = Color(0xFFEC4899).copy(alpha = currentAlpha),
+                                                color = gestureColor(InteractionType.LONG_PRESS).copy(alpha = currentAlpha),
                                                 radius = 24.dp.toPx(),
                                                 center = targetCenter,
                                                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
@@ -599,11 +628,11 @@ fun KeyboardView(
                                                 rotate(angle, pivot = targetCenter) {
                                                     val start = targetCenter
                                                     val end = Offset(targetCenter.x, targetCenter.y - length)
-                                                    drawLine(color = Color(0xFF22C55E).copy(alpha = currentAlpha), start = start, end = end, strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.DRAG).copy(alpha = currentAlpha), start = start, end = end, strokeWidth = 6.dp.toPx())
                                                     val arrowLength = 16.dp.toPx()
                                                     val arrowWidth = 12.dp.toPx()
-                                                    drawLine(color = Color(0xFF22C55E).copy(alpha = currentAlpha), start = end, end = Offset(end.x - arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
-                                                    drawLine(color = Color(0xFF22C55E).copy(alpha = currentAlpha), start = end, end = Offset(end.x + arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.DRAG).copy(alpha = currentAlpha), start = end, end = Offset(end.x - arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.DRAG).copy(alpha = currentAlpha), start = end, end = Offset(end.x + arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
                                                 }
                                             }
                                         }
@@ -616,13 +645,13 @@ fun KeyboardView(
                                                 rotate(angle, pivot = targetCenter) {
                                                     val start = targetCenter
                                                     val end = Offset(targetCenter.x, targetCenter.y - length)
-                                                    drawLine(color = Color(0xFF06B6D4).copy(alpha = currentAlpha), start = start, end = end, strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.DRAG_RETURN).copy(alpha = currentAlpha), start = start, end = end, strokeWidth = 6.dp.toPx())
                                                     val arrowLength = 16.dp.toPx()
                                                     val arrowWidth = 12.dp.toPx()
-                                                    drawLine(color = Color(0xFF06B6D4).copy(alpha = currentAlpha), start = end, end = Offset(end.x - arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
-                                                    drawLine(color = Color(0xFF06B6D4).copy(alpha = currentAlpha), start = end, end = Offset(end.x + arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
-                                                    drawLine(color = Color(0xFF06B6D4).copy(alpha = currentAlpha), start = start, end = Offset(start.x - arrowWidth, start.y - arrowLength), strokeWidth = 6.dp.toPx())
-                                                    drawLine(color = Color(0xFF06B6D4).copy(alpha = currentAlpha), start = start, end = Offset(start.x + arrowWidth, start.y - arrowLength), strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.DRAG_RETURN).copy(alpha = currentAlpha), start = end, end = Offset(end.x - arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.DRAG_RETURN).copy(alpha = currentAlpha), start = end, end = Offset(end.x + arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.DRAG_RETURN).copy(alpha = currentAlpha), start = start, end = Offset(start.x - arrowWidth, start.y - arrowLength), strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.DRAG_RETURN).copy(alpha = currentAlpha), start = start, end = Offset(start.x + arrowWidth, start.y - arrowLength), strokeWidth = 6.dp.toPx())
                                                 }
                                             }
                                         }
@@ -635,17 +664,17 @@ fun KeyboardView(
                                                 rotate(angle, pivot = targetCenter) {
                                                     val start = targetCenter
                                                     val end = Offset(targetCenter.x, targetCenter.y - length)
-                                                    drawLine(color = Color(0xFFEAB308).copy(alpha = currentAlpha), start = start, end = end, strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.BOLT).copy(alpha = currentAlpha), start = start, end = end, strokeWidth = 6.dp.toPx())
                                                     val arrowLength = 16.dp.toPx()
                                                     val arrowWidth = 12.dp.toPx()
-                                                    drawLine(color = Color(0xFFEAB308).copy(alpha = currentAlpha), start = end, end = Offset(end.x - arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
-                                                    drawLine(color = Color(0xFFEAB308).copy(alpha = currentAlpha), start = end, end = Offset(end.x + arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.BOLT).copy(alpha = currentAlpha), start = end, end = Offset(end.x - arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
+                                                    drawLine(color = gestureColor(InteractionType.BOLT).copy(alpha = currentAlpha), start = end, end = Offset(end.x + arrowWidth, end.y + arrowLength), strokeWidth = 6.dp.toPx())
                                                 }
                                             }
                                         }
                                         InteractionType.LOOP -> {
                                             drawCircle(
-                                                color = Color(0xFF8B5CF6).copy(alpha = currentAlpha),
+                                                color = gestureColor(InteractionType.LOOP).copy(alpha = currentAlpha),
                                                 radius = 24.dp.toPx(),
                                                 center = targetCenter,
                                                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
@@ -679,6 +708,39 @@ fun KeyboardView(
                                 }
                             }
                         }
+                    }
+
+                    spyglass?.let { current ->
+                        // Touches go through to the grid, which knows that the spyglass is on
+                        current.square?.let { square ->
+                            SpyglassKey(Modifier.fillMaxWidth().height(currentHeight * 0.75f)) { type, direction ->
+                                InteractionLookupEngine.commandAt(square, type, direction)
+                            }
+                        }
+                        SpyglassBar(
+                            current,
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .width(gridWidth * if (current.square == null) 0.75f else 1f)
+                                .height(currentHeight / 4)
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .border(2.dp, DefaultKeyPalette.colorOf(LabelKind.TAP_LETTER), RoundedCornerShape(8.dp))
+                        )
+                    }
+
+                    if (spyglass == null && (labelViewSwitched || !knowsWayBack && labelView != LabelView.FULL)) {
+                        LabelViewHint(
+                            labelView,
+                            stays = !knowsWayBack,
+                            onFaded = { labelViewSwitched = false },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .width(gridWidth * 0.75f)
+                                .height(currentHeight / 4)
+                        )
                     }
 
                     // Panels cover the 3x3 input field; the control cells stay visible around them

@@ -41,6 +41,34 @@ class KeyLabelsTest {
     }
 
     @Test
+    fun labelViews_cycleFromAllToNone() {
+        assertEquals(LabelView.PRIMARY, LabelView.FULL.next())
+        assertEquals(LabelView.BLIND, LabelView.PRIMARY.next())
+        assertEquals(LabelView.FULL, LabelView.BLIND.next())
+        assertEquals(LabelView.BLIND, LabelView.named("BLIND"))
+        assertEquals(LabelView.FULL, LabelView.named(null))
+    }
+
+    @Test
+    fun hints_sayHowManySwipesBringEveryLabelBack() {
+        assertEquals(LabelView.FULL, LabelView.BLIND.next())
+        assertEquals("Swipe up to show them", LabelView.BLIND.hint.second)
+        assertEquals(LabelView.FULL, LabelView.PRIMARY.next().next())
+        assertEquals("Swipe up twice to undo", LabelView.PRIMARY.hint.second)
+        assertNull(LabelView.FULL.hint.second)
+    }
+
+    @Test
+    fun primaryView_keepsLettersDigitsAndMainControls() {
+        fun shown(type: InteractionType) = LabelKind.entries.filter { LabelView.PRIMARY.shows(it, type) }
+        assertEquals(
+            listOf(LabelKind.TAP_LETTER, LabelKind.SWIPE_LETTER, LabelKind.CONTROL), shown(InteractionType.TAP)
+        )
+        assertEquals(listOf(LabelKind.TAP_LETTER, LabelKind.SWIPE_LETTER), shown(InteractionType.DRAG))
+        assertEquals(emptyList<LabelKind>(), LabelKind.entries.filter { LabelView.BLIND.shows(it, InteractionType.TAP) })
+    }
+
+    @Test
     fun emptyGestures_haveNoLabel() {
         assertNull(keyLabelFor(null, InteractionType.TAP))
         assertNull(label(""))

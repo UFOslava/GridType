@@ -14,6 +14,7 @@ class InteractionLookupEngineTest {
     @After
     fun reset() {
         engine.isRtl = false
+        engine.mode = KeyboardMode.LETTERS
     }
 
     private fun drag(square: String, d: CompassDirection) = engine.commandAt(square, InteractionType.DRAG, d)
@@ -45,10 +46,21 @@ class InteractionLookupEngineTest {
     }
 
     @Test
+    fun upFromTheSpacebar_cyclesTheLabelView_inEveryMode() {
+        for (mode in KeyboardMode.entries) {
+            engine.mode = mode
+            for (square in listOf("13", "23", "33")) {
+                assertEquals(KeyboardCommand.CycleLabelView, drag(square, CompassDirection.N))
+            }
+        }
+    }
+
+    @Test
     fun globeCell() {
         assertEquals(KeyboardCommand.OpenLanguagePicker, engine.commandAt("01", InteractionType.LONG_PRESS, null))
         assertEquals(KeyboardCommand.Copy, drag("01", CompassDirection.N))
         assertEquals(KeyboardCommand.Cut, dragReturn("01", CompassDirection.N))
+        assertEquals(KeyboardCommand.Cut, drag("01", CompassDirection.NE))
         assertEquals(KeyboardCommand.PasteLast, drag("01", CompassDirection.S))
         assertEquals(KeyboardCommand.ShowClipboard, dragReturn("01", CompassDirection.S))
         assertEquals(KeyboardCommand.SelectAll, engine.commandAt("01", InteractionType.LOOP, null))
