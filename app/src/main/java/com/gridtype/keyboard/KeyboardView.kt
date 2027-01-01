@@ -65,6 +65,7 @@ private class GridTouch(val tracker: TouchTracker, val dismissesPanel: Boolean) 
 @Composable
 fun KeyboardView(
     onKeyClick: (String) -> Unit,
+    onEnter: () -> Unit,
     onSettingsClick: () -> Unit,
     onHideKeyboardClick: () -> Unit,
     onEdit: (KeyboardCommand.Edit) -> Unit,
@@ -188,7 +189,7 @@ fun KeyboardView(
                     InteractionLookupEngine.onTextTyped(command.cleanText)
                 }
             }
-            KeyboardCommand.CarriageReturn -> onKeyClick("\n")
+            KeyboardCommand.CarriageReturn -> onEnter()
             KeyboardCommand.OpenEmojiDrawer -> isEmojiDrawerOpen = true
             KeyboardCommand.OpenSettings -> onSettingsClick()
             KeyboardCommand.HideKeyboard -> onHideKeyboardClick()

@@ -2,6 +2,7 @@ package com.gridtype.keyboard
 
 import android.text.InputType
 import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 
@@ -42,6 +43,36 @@ class KeyboardController(private val sendKey: (Int, Int) -> Unit = { _, _ -> }) 
             inputConnection?.commitText(key, 1)
         }
     }
+
+    /**
+     * Does what the text field asks of Enter: runs its action (search, go, send, next...) or starts
+     * a new line. Single-line fields without an action, and terminals, get a real Enter key press,
+     * because they would keep a typed line break as a character or drop it.
+     */
+    fun handleEnter(editor: EditorInfo?, inputConnection: InputConnection?) {
+        if (inputConnection == null) return
+        val inputType = editor?.inputType ?: InputType.TYPE_NULL
+        val action = enterAction(editor)
+        when {
+            action != null -> inputConnection.performEditorAction(action)
+            isMultiLine(inputType) -> inputConnection.commitText("\n", 1)
+            else -> sendKey(KeyEvent.KEYCODE_ENTER, 0)
+        }
+    }
+
+    /** The action Enter should run, or null if the field has none or wants Enter to stay Enter. */
+    private fun enterAction(editor: EditorInfo?): Int? {
+        if (editor == null || editor.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return null
+        if (editor.actionLabel != null) return editor.actionId // the app's own action
+        return when (val action = editor.imeOptions and EditorInfo.IME_MASK_ACTION) {
+            EditorInfo.IME_ACTION_UNSPECIFIED, EditorInfo.IME_ACTION_NONE -> null
+            else -> action
+        }
+    }
+
+    private fun isMultiLine(inputType: Int): Boolean =
+        inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
+            inputType and (InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_IME_MULTI_LINE) != 0
 
     /**
      * @param isRtl whether the active keyboard language is written right to left
