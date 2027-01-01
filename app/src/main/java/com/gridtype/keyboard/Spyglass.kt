@@ -183,6 +183,12 @@ private fun ActionsTile(
                             palette.colorOf(if (isText && label != null) label.kind else LabelKind.COMMAND),
                             Modifier.padding(start = gap)
                         )
+                    } else {
+                        // Dim and grey, so it can't be taken for a key that types "-"
+                        FittedText(
+                            "-", lineHeight * 0.8f, palette.colorOf(LabelKind.CONTROL),
+                            Modifier.padding(start = gap).alpha(0.4f)
+                        )
                     }
                 }
             }
