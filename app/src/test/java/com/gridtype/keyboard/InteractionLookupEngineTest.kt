@@ -49,6 +49,7 @@ class InteractionLookupEngineTest {
         assertEquals(KeyboardCommand.OpenLanguagePicker, engine.commandAt("01", InteractionType.LONG_PRESS, null))
         assertEquals(KeyboardCommand.Copy, drag("01", CompassDirection.N))
         assertEquals(KeyboardCommand.Cut, dragReturn("01", CompassDirection.N))
+        assertEquals(KeyboardCommand.Cut, drag("01", CompassDirection.NE))
         assertEquals(KeyboardCommand.PasteLast, drag("01", CompassDirection.S))
         assertEquals(KeyboardCommand.ShowClipboard, dragReturn("01", CompassDirection.S))
         assertEquals(KeyboardCommand.SelectAll, engine.commandAt("01", InteractionType.LOOP, null))
