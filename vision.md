@@ -129,6 +129,9 @@ All text passes through the Unicode safety filter (`TextFilter.kt`).
   After each switch the spacebar says what changed and how to undo it. The first time, that
   message stays until every label is back; later it fades out over 10 seconds. While labels are
   hidden, a crossed-out eye stays on the spacebar.
+- **Spyglass:** hold any spacebar cell, then tap a key to see everything it does, enlarged to
+  fill the keyboard: each swipe in its direction, with swipe-and-back, loop and hold. Nothing is
+  typed meanwhile. Tap again to pick another key; the right end of the spacebar closes it.
 - **Labels.** A plain character is shown as itself. Anything longer than 2 graphemes shows a
   short user-editable label (≤3 chars) in a **dashed outline chip**; commands and key
   combos show a **filled chip** with an icon. A chip can never be confused with a real

@@ -31,6 +31,8 @@ sealed interface KeyboardCommand {
     data class SwitchMode(val mode: KeyboardMode) : KeyboardCommand
     /** Changes only which labels are drawn on the keys, never what the keys do. */
     object CycleLabelView : KeyboardCommand
+    /** Shows what keys do instead of typing with them. */
+    object OpenSpyglass : KeyboardCommand
 
     // Edits to the focused text field, carried out by KeyboardController.
     // "Back" and "forward" follow the writing direction: back is left in English, right in Hebrew.
@@ -164,6 +166,11 @@ object InteractionLookupEngine {
         // Up from any spacebar square shows fewer labels, then none, then all again
         for (sq in spacebarSquares) {
             hardcodedTable[LookupKey(sq, InteractionType.DRAG, CompassDirection.N)] = KeyboardCommand.CycleLabelView
+        }
+
+        // Holding the spacebar looks at keys
+        for (sq in spacebarSquares) {
+            hardcodedTable[LookupKey(sq, InteractionType.LONG_PRESS, null)] = KeyboardCommand.OpenSpyglass
         }
 
         // 7. Height adjustment dragging: decrement on "00" S drag, increment on "00" N drag

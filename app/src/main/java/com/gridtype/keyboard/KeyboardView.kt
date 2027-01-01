@@ -1,6 +1,7 @@
 package com.gridtype.keyboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 
 /** A finger on the grid. */
-private class GridTouch(val tracker: TouchTracker, val dismissesPanel: Boolean) {
+private class GridTouch(val tracker: TouchTracker, val dismissesPanel: Boolean, val usesSpyglass: Boolean) {
     var longPressJob: Job? = null
 }
 
@@ -111,10 +112,12 @@ fun KeyboardView(
     var openPanel by remember { mutableStateOf<KeyboardPanel?>(null) }
     var pickerRows by remember { mutableStateOf<List<LanguageRow>>(emptyList()) }
     var hoveredPickerRow by remember { mutableStateOf<Int?>(null) }
+    var spyglass by remember { mutableStateOf<Spyglass?>(null) }
     LaunchedEffect(inputSession) {
         isEmojiDrawerOpen = false
         openPanel = null
         hoveredPickerRow = null
+        spyglass = null
     }
     var keyboardHeight by remember(heightPrefKey) {
         val saved = sharedPrefs.getFloat(heightPrefKey, 240f)
@@ -206,6 +209,7 @@ fun KeyboardView(
                 hoveredPickerRow = null
                 openPanel = KeyboardPanel.LANGUAGES
             }
+            KeyboardCommand.OpenSpyglass -> spyglass = Spyglass()
             KeyboardCommand.ShowClipboard -> openPanel = KeyboardPanel.CLIPBOARD
             KeyboardCommand.Shift -> InteractionLookupEngine.shiftState = ShiftState.ONCE
             KeyboardCommand.CapsLock -> InteractionLookupEngine.shiftState = ShiftState.LOCKED
@@ -446,9 +450,12 @@ fun KeyboardView(
                                         )
                                     )
                                     // A touch outside an open panel only dismisses it
-                                    val touch = GridTouch(tracker, dismissesPanel = openPanel != null)
+                                    val touch = GridTouch(
+                                        tracker, dismissesPanel = openPanel != null, usesSpyglass = spyglass != null
+                                    )
                                     touches.add(change.id.value, touch)
                                     activeSquare = tracker.squareName
+                                    if (touch.usesSpyglass) return
                                     lastInteraction = tracker.preview()
 
                                     if (touch.dismissesPanel) return
@@ -464,6 +471,7 @@ fun KeyboardView(
                                 }
 
                                 fun move(change: PointerInputChange, touch: GridTouch) {
+                                    if (touch.usesSpyglass) return // Only where it landed matters
                                     val tracker = touch.tracker
                                     val position = change.position
 
@@ -491,6 +499,11 @@ fun KeyboardView(
 
                                 fun finish(touch: GridTouch) {
                                     touch.longPressJob?.cancel()
+                                    if (touch.usesSpyglass) {
+                                        vibrateDot()
+                                        spyglass = spyglass?.touch(touch.tracker.squareName)
+                                        return
+                                    }
                                     if (touch.dismissesPanel) {
                                         lastInteraction = null
                                         openPanel = null
@@ -552,7 +565,7 @@ fun KeyboardView(
                                         modifier = Modifier
                                             .width(gridWidth / 4)
                                             .height(currentHeight / 4),
-                                        view = labelView
+                                        view = if (spyglass == null) labelView else LabelView.FULL
                                     ) { type, direction ->
                                         InteractionLookupEngine.commandAt(name, type, direction)
                                     }
@@ -698,7 +711,28 @@ fun KeyboardView(
                         }
                     }
 
-                    if (labelViewSwitched || !knowsWayBack && labelView != LabelView.FULL) {
+                    spyglass?.let { current ->
+                        // Touches go through to the grid, which knows that the spyglass is on
+                        current.square?.let { square ->
+                            SpyglassKey(Modifier.fillMaxWidth().height(currentHeight * 0.75f)) { type, direction ->
+                                InteractionLookupEngine.commandAt(square, type, direction)
+                            }
+                        }
+                        SpyglassBar(
+                            current,
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .width(gridWidth * if (current.square == null) 0.75f else 1f)
+                                .height(currentHeight / 4)
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .border(2.dp, DefaultKeyPalette.colorOf(LabelKind.TAP_LETTER), RoundedCornerShape(8.dp))
+                        )
+                    }
+
+                    if (spyglass == null && (labelViewSwitched || !knowsWayBack && labelView != LabelView.FULL)) {
                         LabelViewHint(
                             labelView,
                             stays = !knowsWayBack,

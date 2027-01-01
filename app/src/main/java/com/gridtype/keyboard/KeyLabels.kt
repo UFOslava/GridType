@@ -368,6 +368,7 @@ internal object KeyIcons {
     val CapsLock = icon("M4 14L12 5L20 14ZM4 19H20")
     val Unshift = icon("M4 8L12 17L20 8Z")
     val Tab = icon("M3 12H16M11 7L16 12L11 17M20 6V18")
+    val Close = icon("M6 6L18 18M18 6L6 18")
     val Eye = icon("M2 12C6 5 18 5 22 12C18 19 6 19 2 12ZM12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9Z")
     val EyeOff = icon("M2 12C6 5 18 5 22 12C18 19 6 19 2 12ZM5 20L19 4")
     val Globe = icon(
