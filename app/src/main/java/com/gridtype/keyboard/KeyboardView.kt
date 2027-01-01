@@ -112,6 +112,7 @@ fun KeyboardView(
     var pickerRows by remember { mutableStateOf<List<LanguageRow>>(emptyList()) }
     var hoveredPickerRow by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(inputSession) {
+        isEmojiDrawerOpen = false
         openPanel = null
         hoveredPickerRow = null
     }
