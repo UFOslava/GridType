@@ -130,8 +130,9 @@ All text passes through the Unicode safety filter (`TextFilter.kt`).
   message stays until every label is back; later it fades out over 10 seconds. While labels are
   hidden, a crossed-out eye stays on the spacebar.
 - **Spyglass:** hold any spacebar cell, then tap a key to see everything it does, enlarged to
-  fill the keyboard: each swipe in its direction, with swipe-and-back, loop and hold. Nothing is
-  typed meanwhile. Tap again to pick another key; the right end of the spacebar closes it.
+  fill the keyboard. Each of the 8 directions has three lines: drag, drag-return and bolt; the
+  middle has tap, long press and loop. Every line starts with the symbol and color that the debug
+  mode uses for that gesture, dimmed when the gesture is free. Nothing is typed meanwhile. Tap again to pick another key; the right end of the spacebar closes it.
 - **Labels.** A plain character is shown as itself. Anything longer than 2 graphemes shows a
   short user-editable label (≤3 chars) in a **dashed outline chip**; commands and key
   combos show a **filled chip** with an icon. A chip can never be confused with a real

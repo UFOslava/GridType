@@ -1,11 +1,12 @@
 package com.gridtype.keyboard
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,17 +16,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 
 /**
  * Looks at keys instead of typing with them: [square] is the key shown enlarged, or null while
@@ -45,24 +46,35 @@ data class Spyglass(val square: String? = null) {
     }
 }
 
-/** One thing a key does. [gesture] is empty for the plain tap or swipe. */
-data class KeyAction(val gesture: String, val type: InteractionType, val command: KeyboardCommand)
+/** What one gesture on a key does; [command] is null when it does nothing. */
+data class KeyAction(val type: InteractionType, val command: KeyboardCommand?)
 
-/** Everything a key does in one [direction], or without any direction when it is null. */
+/** The three gestures a key has in each [direction], or in place when it is null. Always in the same order. */
 fun keyActions(
     direction: CompassDirection?,
     commandAt: (InteractionType, CompassDirection?) -> KeyboardCommand?
 ): List<KeyAction> {
-    val gestures = if (direction == null) {
-        listOf("" to InteractionType.TAP, "loop" to InteractionType.LOOP, "hold" to InteractionType.LONG_PRESS)
+    val types = if (direction == null) {
+        listOf(InteractionType.TAP, InteractionType.LONG_PRESS, InteractionType.LOOP)
     } else {
-        listOf("" to InteractionType.DRAG, "& back" to InteractionType.DRAG_RETURN, "bolt" to InteractionType.BOLT)
+        listOf(InteractionType.DRAG, InteractionType.DRAG_RETURN, InteractionType.BOLT)
     }
-    return gestures.mapNotNull { (name, type) ->
-        commandAt(type, direction)
-            ?.takeUnless { it is KeyboardCommand.TypeString && it.cleanText.isEmpty() }
-            ?.let { KeyAction(name, type, it) }
+    return types.map { type ->
+        KeyAction(
+            type,
+            commandAt(type, direction)?.takeUnless { it is KeyboardCommand.TypeString && it.cleanText.isEmpty() }
+        )
     }
+}
+
+/** The color of each gesture, in the spyglass and in the debug drawings on the grid. */
+fun gestureColor(type: InteractionType): Color = when (type) {
+    InteractionType.TAP -> Color(0xFFF97316)
+    InteractionType.LONG_PRESS -> Color(0xFFEC4899)
+    InteractionType.DRAG -> Color(0xFF22C55E)
+    InteractionType.DRAG_RETURN -> Color(0xFF06B6D4)
+    InteractionType.BOLT -> Color(0xFFEAB308)
+    InteractionType.LOOP -> Color(0xFF8B5CF6)
 }
 
 /** A command in words. Text is shown as it is typed. */
@@ -112,7 +124,7 @@ private val directionsAsGrid = listOf(
     listOf(CompassDirection.SW, CompassDirection.S, CompassDirection.SE)
 )
 
-/** One key, enlarged: the middle is the key itself, and each tile around it is a swipe that way. */
+/** One key, enlarged: the middle is the key itself, and each tile around it is a swipe that way. Three gestures per tile. */
 @Composable
 fun SpyglassKey(
     modifier: Modifier = Modifier,
@@ -125,6 +137,7 @@ fun SpyglassKey(
                 for (direction in row) {
                     ActionsTile(
                         keyActions(direction, commandAt),
+                        direction,
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -142,37 +155,66 @@ fun SpyglassKey(
 }
 
 @Composable
-private fun ActionsTile(actions: List<KeyAction>, modifier: Modifier, palette: KeyPalette) {
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val room = maxWidth * 0.94f
-        val height = if (actions.size > 2) maxHeight * 0.8f else maxHeight
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            for (action in actions) {
-                val label = keyLabelFor(action.command, action.type)
-                val isText = action.command is KeyboardCommand.TypeString && action.command.cleanText != " "
-                val name = if (label?.kind == LabelKind.MARK) label.text else commandName(action.command)
-                val color = palette.colorOf(if (isText && label != null) label.kind else LabelKind.COMMAND)
-                val isPlain = action.gesture.isEmpty()
-                val size = when {
-                    !isPlain -> height * 0.21f
-                    isText && name.length <= 2 -> height * 0.42f
-                    else -> height * 0.26f
+private fun ActionsTile(
+    actions: List<KeyAction>,
+    direction: CompassDirection?,
+    modifier: Modifier,
+    palette: KeyPalette
+) {
+    BoxWithConstraints(modifier.padding(horizontal = 5.dp, vertical = 2.dp)) {
+        val lineHeight = maxHeight / actions.size
+        val markSize = minOf(lineHeight * 0.75f, maxWidth * 0.2f)
+        val gap = markSize * 0.35f
+        val room = maxWidth - markSize - gap
+        Column(Modifier.fillMaxSize()) {
+            for ((type, command) in actions) {
+                Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    GestureMark(type, direction, Modifier.size(markSize).alpha(if (command == null) 0.25f else 1f))
+                    if (command != null) {
+                        val label = keyLabelFor(command, type)
+                        val isText = command is KeyboardCommand.TypeString && command.cleanText != " "
+                        val name = if (label?.kind == LabelKind.MARK) label.text else commandName(command)
+                        FittedText(
+                            name,
+                            minOf(
+                                if (isText && name.length <= 2) lineHeight * 0.8f else lineHeight * 0.6f,
+                                room / (name.length * LETTER_WIDTH)
+                            ),
+                            palette.colorOf(if (isText && label != null) label.kind else LabelKind.COMMAND),
+                            Modifier.padding(start = gap)
+                        )
+                    }
                 }
-                // The small gesture name takes about three quarters of the room of full-size letters
-                val letters = name.length + if (isPlain) 0f else action.gesture.length * 0.75f + 1f
-                FittedText(
-                    buildAnnotatedString {
-                        if (!isPlain) {
-                            withStyle(SpanStyle(color = palette.colorOf(LabelKind.CONTROL), fontSize = 0.75.em)) {
-                                append(action.gesture)
-                            }
-                            append(" ")
-                        }
-                        withStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold)) { append(name) }
-                    },
-                    minOf(size, room / (letters * LETTER_WIDTH))
-                )
             }
+        }
+    }
+}
+
+/** The symbol of a gesture, a small version of what the debug mode draws on the grid. */
+@Composable
+private fun GestureMark(type: InteractionType, direction: CompassDirection?, modifier: Modifier) {
+    val color = gestureColor(type)
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.14f
+        when (type) {
+            InteractionType.TAP -> drawCircle(color, radius = size.minDimension * 0.25f)
+            InteractionType.LONG_PRESS, InteractionType.LOOP ->
+                drawCircle(color, radius = (size.minDimension - stroke) / 2, style = Stroke(stroke))
+            InteractionType.DRAG, InteractionType.DRAG_RETURN, InteractionType.BOLT ->
+                rotate(direction?.let(::getDirectionAngle) ?: 0f) {
+                    val head = size.minDimension * 0.28f
+                    val top = Offset(center.x, stroke / 2)
+                    val bottom = Offset(center.x, size.height - stroke / 2)
+                    fun line(from: Offset, x: Float, y: Float) =
+                        drawLine(color, from, Offset(from.x + x, from.y + y), stroke, StrokeCap.Round)
+                    drawLine(color, bottom, top, stroke, StrokeCap.Round)
+                    line(top, -head, head)
+                    line(top, head, head)
+                    if (type == InteractionType.DRAG_RETURN) {
+                        line(bottom, -head, -head)
+                        line(bottom, head, -head)
+                    }
+                }
         }
     }
 }
@@ -194,8 +236,8 @@ fun SpyglassBar(spyglass: Spyglass, modifier: Modifier = Modifier, palette: KeyP
             val message = if (spyglass.square == null) "Tap a key to see" else "Tap to pick another key"
             val size = minOf(maxHeight * 0.25f, maxWidth * 0.92f / (message.length * LETTER_WIDTH))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                FittedText(whiteText(message), size)
-                if (spyglass.square == null) FittedText(whiteText("all its gestures"), size)
+                FittedText(message, size, Color.White)
+                if (spyglass.square == null) FittedText("all its gestures", size, Color.White)
             }
         }
         BoxWithConstraints(
@@ -209,22 +251,24 @@ fun SpyglassBar(spyglass: Spyglass, modifier: Modifier = Modifier, palette: KeyP
             val size = minOf(maxWidth, maxHeight)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(KeyIcons.Close, contentDescription = null, tint = Color.Black, modifier = Modifier.size(size * 0.42f))
-                FittedText(
-                    buildAnnotatedString { withStyle(SpanStyle(Color.Black, fontWeight = FontWeight.Bold)) { append("Close") } },
-                    size * 0.24f
-                )
+                FittedText("Close", size * 0.24f, Color.Black)
             }
         }
     }
 }
 
-private fun whiteText(text: String) =
-    buildAnnotatedString { withStyle(SpanStyle(Color.White, fontWeight = FontWeight.Bold)) { append(text) } }
-
 @Composable
-private fun FittedText(text: AnnotatedString, size: Dp) {
+private fun FittedText(text: String, size: Dp, color: Color, modifier: Modifier = Modifier) {
     val fontSize = with(LocalDensity.current) { size.toSp() }
-    Text(text, style = TextStyle(fontSize = fontSize, lineHeight = fontSize * 1.2f), maxLines = 1, softWrap = false)
+    Text(
+        text,
+        modifier = modifier,
+        style = TextStyle(
+            color = color, fontSize = fontSize, lineHeight = fontSize * 1.2f, fontWeight = FontWeight.SemiBold
+        ),
+        maxLines = 1,
+        softWrap = false
+    )
 }
 
 /** About how wide a letter is, as a share of the font size. */

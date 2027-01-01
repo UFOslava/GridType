@@ -14,9 +14,9 @@ class SpyglassTest {
         engine.mode = KeyboardMode.LETTERS
     }
 
-    private fun named(square: String, direction: CompassDirection?) =
+    private fun names(square: String, direction: CompassDirection?) =
         keyActions(direction) { type, d -> engine.commandAt(square, type, d) }
-            .map { it.gesture to commandName(it.command) }
+            .map { it.command?.let(::commandName) }
 
     @Test
     fun holdingAnySpacebarCell_opensIt_inEveryMode() {
@@ -42,11 +42,13 @@ class SpyglassTest {
     }
 
     @Test
-    fun everyGestureOfAKey_isListed() {
-        assertEquals(listOf("" to "123", "loop" to "select all", "hold" to "languages"), named("01", null))
-        assertEquals(listOf("" to "copy", "& back" to "cut"), named("01", CompassDirection.N))
-        assertEquals(listOf("" to "space", "hold" to "spyglass"), named("13", null))
-        assertEquals(emptyList<Pair<String, String>>(), named("01", CompassDirection.W))
+    fun everyTile_hasThreeGestures_inAFixedOrder() {
+        // Tap, long press, loop
+        assertEquals(listOf("123", "languages", "select all"), names("01", null))
+        assertEquals(listOf("space", "spyglass", null), names("13", null))
+        // Drag, drag-return, bolt
+        assertEquals(listOf("copy", "cut", null), names("01", CompassDirection.N))
+        assertEquals(listOf(null, null, null), names("01", CompassDirection.W))
     }
 
     @Test
@@ -54,7 +56,7 @@ class SpyglassTest {
         assertEquals("é", commandName(KeyboardCommand.TypeString("é")))
         assertEquals("Best regards, …", commandName(KeyboardCommand.TypeString("Best regards, Me")))
         assertEquals(
-            emptyList<KeyAction>(), keyActions(null) { _, _ -> KeyboardCommand.TypeString("") }
+            listOf(null, null, null), keyActions(null) { _, _ -> KeyboardCommand.TypeString("") }.map { it.command }
         )
     }
 }
