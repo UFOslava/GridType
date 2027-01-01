@@ -97,7 +97,8 @@ What a cell+gesture produces. Any of:
 - **Clipboard** — Copy, Cut, **Paste last** (instant) and **Show clipboard** (history
   picker) as separate actions. Clipboard history is not shown in private mode, and clips
   that Android marks as sensitive are masked.
-  First placement, to be tried out: on the globe cell, swipe *up* = copy · up-and-return = cut ·
+  First placement, to be tried out: on the globe cell, swipe *up* = copy · up-and-return or swipe
+  to the *top right* = cut ·
   swipe *down* = paste last · down-and-return = show clipboard · loop = select all.
 - **Remove current word** — a supercharged backspace that deletes the whole word around the
   cursor, next to the plain "delete word back".
