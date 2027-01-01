@@ -118,6 +118,11 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
                         controller.handleKeyPress(text, currentInputConnection)
                         updateAutoCapitalize()
                     },
+                    onEnter = {
+                        typoAlert.beforeTyping("\n", currentInputEditorInfo, currentInputConnection)
+                        controller.handleEnter(currentInputEditorInfo, currentInputConnection)
+                        updateAutoCapitalize()
+                    },
                     onSettingsClick = {
                         val intent = android.content.Intent(this, MainActivity::class.java).apply {
                             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
