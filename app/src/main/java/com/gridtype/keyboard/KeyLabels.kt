@@ -92,6 +92,7 @@ fun keyLabelFor(command: KeyboardCommand?, type: InteractionType, direction: Com
     KeyboardCommand.CursorBack, KeyboardCommand.CursorForward ->
         KeyLabel(LabelKind.CONTROL, icon = if (direction == CompassDirection.E) KeyIcons.Right else KeyIcons.Left)
     KeyboardCommand.Copy -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Copy)
+    KeyboardCommand.Cut -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Cut)
     KeyboardCommand.PasteLast -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Paste)
     KeyboardCommand.CarriageReturn -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Return)
     KeyboardCommand.HideKeyboard -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Down)
@@ -349,6 +350,10 @@ internal object KeyIcons {
     val DeleteLeft = icon("M9 5H21V19H9L2 12ZM12 9L18 15M18 9L12 15")
     val DeleteRight = icon("M15 5H3V19H15L22 12ZM12 9L6 15M6 9L12 15")
     val Copy = icon("M9 8H20V21H9ZM5 16H4V3H15V4")
+    val Cut = icon(
+        "M6 3A3 3 0 1 0 6 9A3 3 0 1 0 6 3ZM6 15A3 3 0 1 0 6 21A3 3 0 1 0 6 15Z" +
+            "M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"
+    )
     val Paste = icon("M8 5H5V21H19V5H16M8 3H16V7H8Z")
     val Return = icon("M20 5V13H4M9 8L4 13L9 18")
     val Space = icon("M4 10V15H20V10")

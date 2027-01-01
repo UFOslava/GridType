@@ -84,6 +84,16 @@ class TouchTrackerTest {
         }
     }
 
+    /** On the globe key, Copy, Cut and the language picker sit next to each other. */
+    @Test
+    fun neighbouringDirections_tolerateASlant() {
+        for ((direction, degrees) in listOf(N to 0, NE to 45, E to 90)) for (slant in listOf(-18, 18)) {
+            val angle = (degrees + slant) * PI / 180
+            val end = (50 + 90 * sin(angle)).toInt() to (150 - 90 * cos(angle)).toInt()
+            assertEquals("$direction, $slant degrees off", drag(direction), play(50 to 150, end))
+        }
+    }
+
     @Test
     fun slowOrCurvedSwipe_isNotDropped() {
         // Spends well over 30 ms in the E cell on its way to SE

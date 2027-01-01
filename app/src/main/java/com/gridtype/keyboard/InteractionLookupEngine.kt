@@ -183,6 +183,7 @@ object InteractionLookupEngine {
         // down brings it in (paste last, with return: pick from history)
         hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.N)] = KeyboardCommand.Copy
         hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.N)] = KeyboardCommand.Cut
+        hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.NE)] = KeyboardCommand.Cut
         hardcodedTable[LookupKey("01", InteractionType.DRAG, CompassDirection.S)] = KeyboardCommand.PasteLast
         hardcodedTable[LookupKey("01", InteractionType.DRAG_RETURN, CompassDirection.S)] = KeyboardCommand.ShowClipboard
         hardcodedTable[LookupKey("01", InteractionType.LOOP, null)] = KeyboardCommand.SelectAll
