@@ -143,13 +143,10 @@ fun KeyboardView(
     val coroutineScope = rememberCoroutineScope()
 
     var labelView by remember { mutableStateOf(LabelView.named(sharedPrefs.getString("label_view", null))) }
-    var showLabelViewHint by remember { mutableStateOf(false) }
-    LaunchedEffect(labelView) { // Starts over on every switch
-        if (showLabelViewHint) {
-            delay(4000)
-            showLabelViewHint = false
-        }
-    }
+    /** True from a switch until its hint has faded. */
+    var labelViewSwitched by remember { mutableStateOf(false) }
+    // The first time labels are hidden, the hint stays until the user has found the way back to all of them
+    var knowsWayBack by remember { mutableStateOf(sharedPrefs.getBoolean("label_view_way_back_known", false)) }
 
     var showDebugInfo by remember {
         mutableStateOf(sharedPrefs.getBoolean("show_interaction_debug_info", true))
@@ -215,8 +212,12 @@ fun KeyboardView(
             is KeyboardCommand.SwitchMode -> InteractionLookupEngine.mode = command.mode
             KeyboardCommand.CycleLabelView -> {
                 labelView = labelView.next()
-                showLabelViewHint = true
-                sharedPrefs.edit().putString("label_view", labelView.name).apply()
+                labelViewSwitched = true
+                if (labelView == LabelView.FULL) knowsWayBack = true
+                sharedPrefs.edit()
+                    .putString("label_view", labelView.name)
+                    .putBoolean("label_view_way_back_known", knowsWayBack)
+                    .apply()
             }
             KeyboardCommand.CycleLayout -> {
                 val layoutsList = getLayoutsList(context)
@@ -696,10 +697,12 @@ fun KeyboardView(
                         }
                     }
 
-                    if (showLabelViewHint) {
+                    if (labelViewSwitched || !knowsWayBack && labelView != LabelView.FULL) {
                         LabelViewHint(
                             labelView,
-                            Modifier
+                            stays = !knowsWayBack,
+                            onFaded = { labelViewSwitched = false },
+                            modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .width(gridWidth * 0.75f)
                                 .height(currentHeight / 4)

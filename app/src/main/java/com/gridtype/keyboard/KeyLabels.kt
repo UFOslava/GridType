@@ -1,5 +1,8 @@
 package com.gridtype.keyboard
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -12,6 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -23,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.LocalDensity
@@ -240,13 +246,32 @@ fun KeyCell(
     }
 }
 
-/** Covers the spacebar for a moment after a switch to [view]. Touches go through to the keys. */
+/**
+ * Covers the spacebar after a switch to [view] and fades out over [HINT_FADE_MS], or remains while [stays].
+ * Touches go through to the keys.
+ */
 @Composable
-fun LabelViewHint(view: LabelView, modifier: Modifier = Modifier, palette: KeyPalette = DefaultKeyPalette) {
+fun LabelViewHint(
+    view: LabelView,
+    stays: Boolean,
+    onFaded: () -> Unit,
+    modifier: Modifier = Modifier,
+    palette: KeyPalette = DefaultKeyPalette
+) {
+    val alpha = remember { Animatable(1f) }
+    LaunchedEffect(view, stays) {
+        alpha.snapTo(1f)
+        // Slow at first, so there is time to read it
+        if (!stays) {
+            alpha.animateTo(0f, tween(HINT_FADE_MS, easing = FastOutLinearInEasing))
+            onFaded()
+        }
+    }
     val (title, wayBack) = view.hint
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
         modifier = modifier
+            .graphicsLayer { this.alpha = alpha.value }
             .padding(1.5.dp)
             .background(palette.pressedCell, RoundedCornerShape(8.dp))
     ) {
@@ -266,6 +291,8 @@ fun LabelViewHint(view: LabelView, modifier: Modifier = Modifier, palette: KeyPa
         }
     }
 }
+
+private const val HINT_FADE_MS = 10_000
 
 @Composable
 private fun BoxScope.LabelView(label: KeyLabel, size: Dp, alignment: Alignment, palette: KeyPalette) {
