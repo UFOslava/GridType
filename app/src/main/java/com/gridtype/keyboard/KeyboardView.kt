@@ -674,11 +674,11 @@ fun KeyboardView(
                                             }
                                         }
                                         InteractionType.LOOP -> {
-                                            drawCircle(
+                                            drawOuroboros(
                                                 color = gestureColor(InteractionType.LOOP).copy(alpha = currentAlpha),
-                                                radius = 24.dp.toPx(),
                                                 center = targetCenter,
-                                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
+                                                radius = 23.dp.toPx(),
+                                                stroke = 5.dp.toPx()
                                             )
                                         }
                                     }
