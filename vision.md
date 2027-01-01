@@ -123,6 +123,8 @@ All text passes through the Unicode safety filter (`TextFilter.kt`).
 - **Primary actions.** Each action has a "primary" checkbox. Default: only single letters
   and digits are primary.
 - **Keyboard views:** Full (everything), Primary (declutter), Blind (no labels at all).
+  Swiping *up* from any spacebar cell goes to the next view. Only the labels change, never what
+  the keys do. Primary also keeps the main icon of each control key. The view is remembered.
 - **Labels.** A plain character is shown as itself. Anything longer than 2 graphemes shows a
   short user-editable label (≤3 chars) in a **dashed outline chip**; commands and key
   combos show a **filled chip** with an icon. A chip can never be confused with a real

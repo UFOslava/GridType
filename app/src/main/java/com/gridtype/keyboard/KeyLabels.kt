@@ -40,6 +40,31 @@ enum class LabelKind { TAP_LETTER, SWIPE_LETTER, SYMBOL, MARK, TEXT_CHIP, CONTRO
 /** One label on a key: either [text] or, for some control actions, an [icon]. */
 data class KeyLabel(val kind: LabelKind, val text: String = "", val icon: ImageVector? = null)
 
+/** How much is drawn on the keys. What the keys do is the same in every view. */
+enum class LabelView {
+    /** Every label. */
+    FULL,
+    /** Letters and digits, and the main action of each control key. */
+    PRIMARY,
+    /** No labels at all. */
+    BLIND;
+
+    fun next(): LabelView = entries[(ordinal + 1) % entries.size]
+
+    /** Whether to draw the label of kind [kind] that stands for a [type] gesture. */
+    fun shows(kind: LabelKind, type: InteractionType): Boolean = when (this) {
+        FULL -> true
+        PRIMARY -> kind == LabelKind.TAP_LETTER || kind == LabelKind.SWIPE_LETTER ||
+            kind == LabelKind.CONTROL && type == InteractionType.TAP
+        BLIND -> false
+    }
+
+    companion object {
+        /** The view saved under [name], or [FULL] if there is none. */
+        fun named(name: String?): LabelView = entries.find { it.name == name } ?: FULL
+    }
+}
+
 /**
  * The label for [command], or null when there is nothing to draw for it.
  * Arrows point the way the finger drags, so they stay right when back and forward swap in right-to-left languages.
@@ -64,6 +89,7 @@ fun keyLabelFor(command: KeyboardCommand?, type: InteractionType, direction: Com
     is KeyboardCommand.SwitchMode ->
         KeyLabel(LabelKind.CONTROL, text = if (command.mode == KeyboardMode.NUMBERS) "123" else "abc")
     KeyboardCommand.OpenLanguagePicker -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Globe)
+    KeyboardCommand.CycleLabelView -> KeyLabel(LabelKind.CONTROL, icon = KeyIcons.Eye)
     KeyboardCommand.IncrementHeight -> KeyLabel(LabelKind.CONTROL, text = "h+")
     KeyboardCommand.DecrementHeight -> KeyLabel(LabelKind.CONTROL, text = "h−")
     else -> null
@@ -160,6 +186,7 @@ fun KeyCell(
     isPressed: Boolean,
     modifier: Modifier = Modifier,
     palette: KeyPalette = DefaultKeyPalette,
+    view: LabelView = LabelView.FULL,
     commandAt: (InteractionType, CompassDirection?) -> KeyboardCommand?
 ) {
     val tapLabel = keyLabelFor(commandAt(InteractionType.TAP, null), InteractionType.TAP)
@@ -178,7 +205,7 @@ fun KeyCell(
         // Sized from the key, not from the system font scale, so labels never outgrow it
         val keySize = minOf(maxWidth, maxHeight)
         Box(modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 2.dp)) {
-            tapLabel?.let {
+            tapLabel?.takeIf { view.shows(it.kind, InteractionType.TAP) }?.let {
                 val size = if (it.kind == LabelKind.CONTROL && it.icon == null) keySize * 0.24f else keySize * 0.42f
                 LabelView(it, size, Alignment.Center, palette)
             }
@@ -186,6 +213,7 @@ fun KeyCell(
             for ((direction, alignment) in swipeSlots) {
                 val label = keyLabelFor(commandAt(InteractionType.DRAG, direction), InteractionType.DRAG, direction)
                     ?: continue
+                if (!view.shows(label.kind, InteractionType.DRAG)) continue
                 val size = if (label.kind == LabelKind.SWIPE_LETTER) keySize * 0.25f else keySize * 0.21f
                 LabelView(label, size, alignment, palette)
             }
@@ -258,6 +286,7 @@ internal object KeyIcons {
     val CapsLock = icon("M4 14L12 5L20 14ZM4 19H20")
     val Unshift = icon("M4 8L12 17L20 8Z")
     val Tab = icon("M3 12H16M11 7L16 12L11 17M20 6V18")
+    val Eye = icon("M2 12C6 5 18 5 22 12C18 19 6 19 2 12ZM12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9Z")
     val Globe = icon(
         "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM3 12H21" +
             "M12 3C14.8 6 14.8 18 12 21M12 3C9.2 6 9.2 18 12 21"

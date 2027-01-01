@@ -29,6 +29,8 @@ sealed interface KeyboardCommand {
     object CapsLock : KeyboardCommand
     object Unshift : KeyboardCommand
     data class SwitchMode(val mode: KeyboardMode) : KeyboardCommand
+    /** Changes only which labels are drawn on the keys, never what the keys do. */
+    object CycleLabelView : KeyboardCommand
 
     // Edits to the focused text field, carried out by KeyboardController.
     // "Back" and "forward" follow the writing direction: back is left in English, right in Hebrew.
@@ -153,6 +155,11 @@ object InteractionLookupEngine {
         for (sq in spacebarSquares) {
             hardcodedTable[LookupKey(sq, InteractionType.DRAG, CompassDirection.W)] = KeyboardCommand.CursorBack
             hardcodedTable[LookupKey(sq, InteractionType.DRAG, CompassDirection.E)] = KeyboardCommand.CursorForward
+        }
+
+        // Up from any spacebar square shows fewer labels, then none, then all again
+        for (sq in spacebarSquares) {
+            hardcodedTable[LookupKey(sq, InteractionType.DRAG, CompassDirection.N)] = KeyboardCommand.CycleLabelView
         }
 
         // 7. Height adjustment dragging: decrement on "00" S drag, increment on "00" N drag

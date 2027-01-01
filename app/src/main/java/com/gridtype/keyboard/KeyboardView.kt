@@ -142,6 +142,8 @@ fun KeyboardView(
     var activeSquare by remember { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
+    var labelView by remember { mutableStateOf(LabelView.named(sharedPrefs.getString("label_view", null))) }
+
     var showDebugInfo by remember {
         mutableStateOf(sharedPrefs.getBoolean("show_interaction_debug_info", true))
     }
@@ -204,6 +206,10 @@ fun KeyboardView(
             KeyboardCommand.CapsLock -> InteractionLookupEngine.shiftState = ShiftState.LOCKED
             KeyboardCommand.Unshift -> InteractionLookupEngine.shiftState = ShiftState.OFF
             is KeyboardCommand.SwitchMode -> InteractionLookupEngine.mode = command.mode
+            KeyboardCommand.CycleLabelView -> {
+                labelView = labelView.next()
+                sharedPrefs.edit().putString("label_view", labelView.name).apply()
+            }
             KeyboardCommand.CycleLayout -> {
                 val layoutsList = getLayoutsList(context)
                 val activeLayoutName = sharedPrefs.getString("active_layout", "English") ?: "English"
@@ -535,7 +541,8 @@ fun KeyboardView(
                                         isPressed = activeSquare == name,
                                         modifier = Modifier
                                             .width(gridWidth / 4)
-                                            .height(currentHeight / 4)
+                                            .height(currentHeight / 4),
+                                        view = labelView
                                     ) { type, direction ->
                                         InteractionLookupEngine.commandAt(name, type, direction)
                                     }
